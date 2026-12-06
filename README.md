@@ -1,6 +1,6 @@
 # Need for Speed: Nitro — Native PC
 
-Experimental Windows x64 static recompilation of the Wii edition. Status: retail static translation, Linux x86-64 full runtime link, and bounded headless guest execution passed (35,135 entries; four startup hooks). Visible frontend, Windows linking and gameplay remain unverified.
+Experimental Windows x64 static recompilation of the Wii edition. Status: retail static translation (35,135 entries; 31 SDK hooks), full native Linux x86-64 CMake build, original interactive main menu and Arcade car selection demonstrated. Race loading, Windows execution, audible output and practical frame pacing remain unverified.
 
 ## Target
 The retail Wii executable is the primary target. The April 9 2009 prototype is a research reference, not a binary-compatible substitute. Supply your own extracted game data privately; no original game assets, executables or generated translations belong in this repository.
@@ -18,3 +18,5 @@ Reuse the game-agnostic WiiKit toolchain from the Undercover project, initially 
 See `docs/reconnaissance.md` and `tools/inspect_dol.py` for the first research baseline, and [the first translation and linkcheck report](docs/first-translation.md) for reproduction commands and remaining gaps.
 
 First headless runtime probe: [report and hook evidence](docs/first-runtime.md).
+
+Latest milestone: [native CMake build and Arcade menu](docs/day1-main-menu.md). [Owner-local build instructions](docs/native-build.md) and [one-command wrapper](tools/build_native.py).
