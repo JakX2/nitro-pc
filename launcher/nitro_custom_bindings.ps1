@@ -60,7 +60,6 @@ function ConvertTo-NitroCustomKeys($map,[string[]]$template) {
             foreach ($part in $value.Split(',')) {
                 $name=$part.Trim()
                 if ($known -cnotcontains $name) { throw "Unknown or reserved key '$name' for $key. Use SDL names exactly as listed." }
-                if ($name -ceq 'Escape') { throw 'Escape is reserved for host pause; use Tab for guest pause.' }
                 if ($used.ContainsKey($name)) { throw "Key '$name' is already assigned to $($used[$name])." }
                 $used[$name]=$key
                 $names += $name
@@ -72,10 +71,17 @@ function ConvertTo-NitroCustomKeys($map,[string[]]$template) {
         $clean[$key]=$names -join ', '
     }
     # Keep mouse and keyboard menu aliases reachable regardless of driving bindings.
-    foreach ($pair in @(@('A','Return'),@('A','Mouse Left'),@('B','Backspace'),@('B','Mouse Right'))) {
-        if (-not $used.ContainsKey($pair[1]) -or $used[$pair[1]] -cne $pair[0]) {
-            throw "Keep $($pair[1]) on $($pair[0]) for mouse and keyboard menus."
+    $menuAliases = @{'Return'='A';'Mouse Left'='A';'Backspace'='B';'Mouse Right'='B'}
+    foreach ($name in $menuAliases.Keys) {
+        if (-not $used.ContainsKey($name) -or $used[$name] -cne $menuAliases[$name]) {
+            throw "Keep $name on $($menuAliases[$name]) for mouse and keyboard menus."
         }
+    }
+    # Do not let fixed menu aliases alone satisfy the throttle/brake requirement.
+    foreach ($key in @('A','B')) {
+        $driving = @($clean[$key].Split(',') | ForEach-Object {$_.Trim()} |
+            Where-Object { $_ -notin @('Return','Keypad Enter','Backspace','Mouse Left','Mouse Right') })
+        if (-not $driving.Count) { throw "$key needs a driving key as well as its menu aliases." }
     }
     # Keep the canonical Remote section; the runtime supplies unused Classic defaults.
     $remote=$false
@@ -117,7 +123,7 @@ function Edit-NitroCustomKeys($owner,[string]$path,[string]$arrow,[string]$wasd,
     $dialog.ClientSize=New-Object Drawing.Size(590,([Math]::Min(780,[Math]::Max(300,[Windows.Forms.Screen]::PrimaryScreen.WorkingArea.Height-100))))
     $dialog.AutoScroll=$true
     $tip=New-Object Windows.Forms.Label
-    $tip.Text='Type SDL key names, separated by commas for alternate keys. Blank means unbound. F-keys are reserved. Escape and F-keys are reserved. Original in-game prompts are retained for custom profiles.'
+    $tip.Text='Type SDL key names, separated by commas for alternate keys. Blank means unbound. Escape and F-keys are reserved. Original in-game prompts are retained for custom profiles.'
     $tip.Location=New-Object Drawing.Point(12,12)
     $tip.Size=New-Object Drawing.Size(550,48)
     $dialog.Controls.Add($tip)
