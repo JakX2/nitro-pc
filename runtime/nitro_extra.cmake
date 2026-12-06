@@ -17,6 +17,32 @@ foreach(_name IN ITEMS hw.cpp disc.cpp video.cpp audio.cpp)
     endif()
     message(FATAL_ERROR "Missing Nitro runtime replacement: ${_patch}")
   endif()
+  if(_name STREQUAL "disc.cpp")
+    # Keep private generated replacements intact. Inject only two verified anchors.
+    file(READ "${_patch}" _nitro_disc)
+    set(_open_anchor "    std::sort(g_regions.begin(), g_regions.end(),")
+    set(_read_anchor "        size_t got = std::fread(out + (a - off), 1, (size_t)(b - a), f);")
+    string(FIND "${_nitro_disc}" "${_open_anchor}" _open_pos)
+    string(FIND "${_nitro_disc}" "${_read_anchor}" _read_pos)
+    if(_open_pos EQUAL -1 OR _read_pos EQUAL -1)
+      message(FATAL_ERROR "Unexpected Nitro disc patch anchors")
+    endif()
+    string(PREPEND _nitro_disc "#include \"nitro_pc_text.h\"\n")
+    string(REPLACE "${_open_anchor}" [=[    nitro_pc_text::bytes.clear();
+    nitro_pc_text::source_path.clear();
+    const char* pc = std::getenv("NITRO_PC_NUNCHUK");
+    const char* profile = std::getenv("NITRO_PC_PROMPTS");
+    if (pc && !std::strcmp(pc, "1") && profile && *profile) {
+        const std::string path = root + "/files/LANGUAGES/English_Global.bin";
+        if (nitro_pc_text::prepare(path, slurp(path), profile))
+            rt_log("nitro input: English keyboard prompts (%s)", profile);
+        else rt_log("nitro input: English keyboard prompts unavailable; original retained");
+    }
+    std::sort(g_regions.begin(), g_regions.end(),]=] _nitro_disc "${_nitro_disc}")
+    string(REPLACE "${_read_anchor}" "${_read_anchor}\n        nitro_pc_text::overlay(it->path, a - it->off, out + (a - off), got);" _nitro_disc "${_nitro_disc}")
+    set(_patch "${CMAKE_CURRENT_BINARY_DIR}/nitro-pc-disc.cpp")
+    file(CONFIGURE OUTPUT "${_patch}" CONTENT "${_nitro_disc}" @ONLY)
+  endif()
   set(_original "${WIIKIT_RUNTIME}/${_name}")
   if(NOT _original IN_LIST _nitro_sources)
     message(FATAL_ERROR "Unexpected WiiKit source list: ${_original}")
@@ -25,6 +51,7 @@ foreach(_name IN ITEMS hw.cpp disc.cpp video.cpp audio.cpp)
   list(APPEND _nitro_sources "${_patch}")
 endforeach()
 set_property(TARGET wiikit_hw PROPERTY SOURCES "${_nitro_sources}")
+target_include_directories(wiikit_hw PRIVATE "${CMAKE_CURRENT_LIST_DIR}")
 target_sources(wiiboot PRIVATE "${CMAKE_CURRENT_LIST_DIR}/nitro_layer.cpp")
 target_include_directories(wiiboot PRIVATE "${WIIKIT_RUNTIME}")
 if(NITRO_GL_INCLUDE_DIR)
