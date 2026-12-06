@@ -32,7 +32,7 @@ In the same shell, for startup diagnosis only:
     export NITRO_QUEUE_DIAG=1
     /private/build/wiiboot /private/disc --symbols /private/generated/symbols.tsv --no-audio --scale 1 --window 640x480 --frames-ahead 256 --watch 5
 
-On Windows use wiiboot.exe, keep SDL3.dll on PATH. The large queue is NOT a normal gameplay setting. CP-first is experimental and enabled by presence of its variable. Unset the variable to disable. The strict disc option stops on absent/unreadable file regions and does not fabricate data. Audio, controls beyond scripted A, other menu paths, practical frame pacing and Windows remain unverified; Arcade menu selection has passed on Linux. Compare with the Linux baseline before adding new fixes.
+On Windows use nitro.exe (the CMake target remains wiiboot), keep SDL3.dll on PATH. The large queue is NOT a normal gameplay setting. CP-first is experimental and enabled by presence of its variable. Unset the variable to disable. The strict disc option stops on absent/unreadable file regions and does not fabricate data. Audio, controls beyond scripted A, other menu paths, practical frame pacing and Windows remain unverified; Arcade menu selection has passed on Linux. Compare with the Linux baseline before adding new fixes.
 
 ## One-command alternative (new)
 
