@@ -52,7 +52,7 @@ function Save-Config($settings) {
 }
 function Get-LaunchArguments($settings) {
     # All paths are fixed Windows paths; no shell evaluation or arbitrary command strings.
-    $arguments = @('"'+$disc+'"','--symbols','"'+$symbols+'"','--nand','"'+$nand+'"','--keys','"'+$keys+'"',
+    $arguments = @(('"' + $disc + '"'),'--symbols',('"' + $symbols + '"'),'--nand',('"' + $nand + '"'),'--keys',('"' + $keys + '"'),
         '--scale',$settings.scale,'--window',$settings.window,'--input',$settings.input,
         '--frames-ahead',$settings.frames_ahead)
     if ($settings.fullscreen -ceq 'on') { $arguments += '--fullscreen' }
@@ -84,9 +84,10 @@ function Start-Nitro($settings) {
     $logDir = Join-Path $Root 'logs'
     [void][IO.Directory]::CreateDirectory($logDir)
     $prefix = Join-Path $logDir ("nitro-" + (Get-Date -Format 'yyyyMMdd-HHmmss') + "-" + [Guid]::NewGuid().ToString('N').Substring(0,8))
-    # Start-Process drains both streams to files, without an attached terminal or pipe backlog.
+    # Keep the launcher alive during play so PowerShell can finish both redirected streams.
     $process = Start-Process -FilePath $exe -ArgumentList (Get-LaunchArguments $settings) -WorkingDirectory $Root -RedirectStandardOutput "$prefix.stdout.log" -RedirectStandardError "$prefix.stderr.log" -PassThru
     Write-Host "Nitro PID $($process.Id). Logs: $prefix.*.log"
+    return $process
 }
 if ($DryRun) {
     Set-LaunchEnvironment $values
@@ -252,8 +253,39 @@ $play = New-Object Windows.Forms.Button
 $play.Text = 'Play'
 $play.Location = New-Object Drawing.Point(372,562)
 $play.Size = New-Object Drawing.Size(125,40)
-$play.Add_Click({ try { Start-Nitro (Get-Settings); $form.Close() } catch { [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Launcher error') } })
+$script:gameProcess = $null
+$timer = New-Object Windows.Forms.Timer
+$timer.Interval = 500
+$timer.Add_Tick({
+    if ($null -eq $script:gameProcess -or -not $script:gameProcess.HasExited) { return }
+    $timer.Stop()
+    $script:gameProcess.WaitForExit()
+    $code = $script:gameProcess.ExitCode
+    $script:gameProcess.Dispose()
+    $script:gameProcess = $null
+    $play.Text = 'Play'
+    $play.Enabled = $true
+    if ($code -ne 0) {
+        [void][Windows.Forms.MessageBox]::Show("Nitro exited with code $code. Check Open logs for details.",'Nitro')
+    }
+})
+$form.Add_FormClosing({
+    param($sender,$eventArgs)
+    if ($null -ne $script:gameProcess -and -not $script:gameProcess.HasExited) {
+        $eventArgs.Cancel = $true
+        [void][Windows.Forms.MessageBox]::Show('Close Nitro first so the launcher can finish writing its logs.','Nitro')
+    }
+})
+$play.Add_Click({
+    try {
+        $script:gameProcess = Start-Nitro (Get-Settings)
+        $play.Text = 'Running...'
+        $play.Enabled = $false
+        $timer.Start()
+    } catch { [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Launcher error') }
+})
 $form.Controls.Add($play)
 $form.AcceptButton = $play
 [void]$form.ShowDialog()
+$timer.Dispose()
 $form.Dispose()
