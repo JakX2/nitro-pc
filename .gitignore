@@ -1,0 +1,19 @@
+# Owner-private game data and generated artifacts
+*.dol
+*.elf
+*.iso
+*.gcm
+*.wbfs
+*.rvz
+*.bin
+*.img
+*.hoo
+*.exe
+*.dll
+*.private.log
+/build/
+/private/
+/disc/
+/generated/
+/extract/
+__pycache__/
