@@ -76,3 +76,5 @@ if(WIN32 AND NITRO_WINDOWS_ICON)
   set_source_files_properties("${_nitro_rc}" PROPERTIES OBJECT_DEPENDS "${_nitro_icon_copy}")
   target_sources(wiiboot PRIVATE "${_nitro_rc}")
 endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/nitro_gesture.cmake")
