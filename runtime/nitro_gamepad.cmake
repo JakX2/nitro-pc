@@ -1,0 +1,26 @@
+# Preserve queue diagnostics and any other private video replacement; inject only
+# the opt-in SDL-to-Classic profile, never change the normal upstream mapping.
+get_target_property(_pad_sources wiikit_hw SOURCES)
+set(_pad_video "${NITRO_RUNTIME_PATCH_DIR}/video.cpp")
+if(NOT _pad_video IN_LIST _pad_sources)
+  set(_pad_video "${WIIKIT_RUNTIME}/video.cpp")
+endif()
+if(NOT _pad_video IN_LIST _pad_sources)
+  message(FATAL_ERROR "Nitro: video source not found for controller bridge")
+endif()
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_pad_video}")
+file(READ "${_pad_video}" _pad_text)
+set(_pad_anchor "ClassicState classic_from_pad(SDL_Gamepad* g) {")
+string(FIND "${_pad_text}" "${_pad_anchor}" _pad_pos)
+if(_pad_pos EQUAL -1 OR _pad_text MATCHES "nitro_pc_gamepad::sample")
+  message(FATAL_ERROR "Nitro: unexpected gamepad input anchor")
+endif()
+string(REPLACE "${_pad_anchor}" [=[ClassicState classic_from_pad(SDL_Gamepad* g) {
+    static const char* pc_pad = std::getenv("NITRO_PC_GAMEPAD");
+    if (pc_pad && !std::strcmp(pc_pad,"1")) return nitro_pc_gamepad::sample(g,dead_zone);]=] _pad_text "${_pad_text}")
+string(PREPEND _pad_text "#include \"nitro_pc_gamepad.h\"\n")
+set(_pad_out "${CMAKE_CURRENT_BINARY_DIR}/nitro-pc-video.cpp")
+file(CONFIGURE OUTPUT "${_pad_out}" CONTENT "${_pad_text}" @ONLY)
+list(REMOVE_ITEM _pad_sources "${_pad_video}")
+list(APPEND _pad_sources "${_pad_out}")
+set_property(TARGET wiikit_hw PROPERTY SOURCES "${_pad_sources}")
