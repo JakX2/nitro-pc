@@ -104,6 +104,18 @@ function Start-Nitro($settings) {
         if (-not [IO.File]::Exists($path)) { throw "Missing keyboard profile: $path. Use Edit key bindings to create a custom profile." }
         $map = Read-NitroBindings $path
         [void]@(ConvertTo-NitroCustomKeys $map ([IO.File]::ReadAllLines($profileArrows)))
+        # Fixed presets must match their prompt text. A user-edited preset belongs in custom.
+        $expected = @{
+            arrows='4d4dda9f6034787f0a01fa2e8e09f76c0ce2205ec62d998cb2dac66516e0fd04'
+            wasd='e845cd3ad3f0a63aff61795019752431c847b4ed2c01000f2a0c047e4f6dee92'
+        }
+        if ($expected.ContainsKey($settings.keyboard_profile)) {
+            $normalized = [IO.File]::ReadAllText($path).Replace("`r`n","`n")
+            $sha = [Security.Cryptography.SHA256]::Create()
+            try { $digest = [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($normalized))).Replace('-','').ToLowerInvariant() }
+            finally { $sha.Dispose() }
+            if ($digest -cne $expected[$settings.keyboard_profile]) { throw 'The preset was modified. Restore the shipped file or use the custom profile to avoid incorrect in-game prompts.' }
+        }
     }
     Save-Config $settings
     Set-LaunchEnvironment $settings
