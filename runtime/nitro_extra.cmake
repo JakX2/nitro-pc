@@ -32,7 +32,10 @@ if(NITRO_GL_INCLUDE_DIR)
 endif()
 
 # Optional owner-supplied icon. Do not redistribute original artwork in Git.
-set(NITRO_WINDOWS_ICON "" CACHE FILEPATH "Local Windows .ico to embed in wiiboot.exe")
+if(WIN32)
+  set_target_properties(wiiboot PROPERTIES OUTPUT_NAME "nitro")
+endif()
+set(NITRO_WINDOWS_ICON "" CACHE FILEPATH "Local Windows .ico to embed in nitro.exe")
 if(WIN32 AND NITRO_WINDOWS_ICON)
   get_filename_component(_nitro_icon "${NITRO_WINDOWS_ICON}" ABSOLUTE)
   if(NOT EXISTS "${_nitro_icon}" OR IS_DIRECTORY "${_nitro_icon}")
