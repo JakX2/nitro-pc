@@ -1,6 +1,6 @@
 # Need for Speed: Nitro — Native PC
 
-Experimental Windows x64 static recompilation of the Wii edition. Status: executable reconnaissance; translation, native linking and boot are not yet demonstrated.
+Experimental Windows x64 static recompilation of the Wii edition. Status: retail static translation and Linux x86-64 hardware-free linkcheck passed (35,135 entries). Guest execution, Windows linking and gameplay remain unverified.
 
 ## Target
 The retail Wii executable is the primary target. The April 9 2009 prototype is a research reference, not a binary-compatible substitute. Supply your own extracted game data privately; no original game assets, executables or generated translations belong in this repository.
@@ -15,4 +15,4 @@ Reuse the game-agnostic WiiKit toolchain from the Undercover project, initially 
 4. Link a native executable, then execute startup with trace diagnostics.
 5. Establish frontend, first playable race, audio and input, then optimize.
 
-See `docs/reconnaissance.md` and `tools/inspect_dol.py` for the first research baseline.
+See `docs/reconnaissance.md` and `tools/inspect_dol.py` for the first research baseline, and [the first translation and linkcheck report](docs/first-translation.md) for reproduction commands and remaining gaps.
