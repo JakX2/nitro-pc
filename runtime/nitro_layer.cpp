@@ -22,6 +22,12 @@ void keyboard_gesture(PPCContext& c) {
 }
 void install() {
     wpad_set_kpad_status_size(0xb0);
+    const char* pad = std::getenv("NITRO_PC_GAMEPAD");
+    if (pad && std::strcmp(pad, "1") == 0) {
+        wpad_set_classic(true);
+        rt_log("nitro input: PC gamepad Classic bridge enabled");
+        return;
+    }
     const char* profile = std::getenv("NITRO_PC_NUNCHUK");
     if (profile && std::strcmp(profile, "1") == 0) {
         wpad_set_nunchuk(true);
