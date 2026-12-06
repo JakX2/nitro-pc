@@ -78,3 +78,5 @@ if(WIN32 AND NITRO_WINDOWS_ICON)
 endif()
 
 include("${CMAKE_CURRENT_LIST_DIR}/nitro_gesture.cmake")
+
+include("${CMAKE_CURRENT_LIST_DIR}/nitro_gamepad.cmake")
