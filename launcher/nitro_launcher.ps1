@@ -14,6 +14,7 @@ $keys = Join-Path $Root 'keys.txt'
 $customKeys = Join-Path $Root 'nitro_keys_custom.txt'
 $profileArrows = Join-Path $PSScriptRoot 'nitro_keys_arrows.txt'
 $profileWasd = Join-Path $PSScriptRoot 'nitro_keys_wasd.txt'
+. (Join-Path $PSScriptRoot 'nitro_custom_bindings.ps1')
 $nand = Join-Path $Root 'nand'
 $defaults = [ordered]@{
     window='1280x720'; fullscreen='off'; scale='1'; aspect='console'
@@ -101,6 +102,8 @@ function Start-Nitro($settings) {
     if ($settings.input -ceq 'keyboard' -and $settings.keyboard_profile -cne 'original') {
         $path = Get-KeyboardPath $settings
         if (-not [IO.File]::Exists($path)) { throw "Missing keyboard profile: $path. Use Edit key bindings to create a custom profile." }
+        $map = Read-NitroBindings $path
+        [void]@(ConvertTo-NitroCustomKeys $map ([IO.File]::ReadAllLines($profileArrows)))
     }
     Save-Config $settings
     Set-LaunchEnvironment $settings
@@ -227,7 +230,7 @@ foreach ($key in (Get-GraphicsPreset 'High Quality').Keys) {
 $form.Controls.Add($graphicsPreset)
 
 $note = New-Object Windows.Forms.Label
-$note.Text = "PC profiles: Up/Down/Left/Right or WASD drive; Space also brakes/drifts; Alt/X nitro; E pickup; Q look back; R reset; Tab guest pause. Enter/click confirms, Backspace/right click goes back, IJKL navigate. F11 fullscreen; Esc host pause. New PC profiles require updated executable and gameplay validation."
+$note.Text = "Arrows/WASD presets: Space brakes/drifts; Alt/X nitro; E pickup; Q look back; R reset; Tab guest pause. Enter/click confirms, Backspace/right click goes back, IJKL navigate. Custom uses your saved binds. F11 fullscreen; Esc host pause. New profiles require updated executable and gameplay validation."
 $note.Location = New-Object Drawing.Point(18,469)
 $note.Size = New-Object Drawing.Size(480,96)
 $form.Controls.Add($note)
@@ -252,13 +255,9 @@ $edit.Add_Click({
                 [void][Windows.Forms.MessageBox]::Show('Launch Nitro once to generate the original WiiKit keys.txt. Then use this button to edit it.','Nitro controls')
             } else { Start-Process notepad.exe -ArgumentList ('"'+$keys+'"') }
         } else {
-            if (-not [IO.File]::Exists($customKeys)) {
-                $template = if ($profile -ceq 'wasd') { $profileWasd } else { $profileArrows }
-                [IO.File]::Copy($template,$customKeys)
+            if (Edit-NitroCustomKeys $form $customKeys $profileArrows $profileWasd $profile) {
+                $controls['keyboard_profile'].SelectedItem = 'custom'
             }
-            $controls['keyboard_profile'].SelectedItem = 'custom'
-            [void][Windows.Forms.MessageBox]::Show('Edit the custom copy using SDL key names. A = accelerate/accept; B = brake/back; Shake = nitro; Z = pickup; C = look back; Minus = reset; Plus = pause. Stick Left/Right = steering. Keep Enter/Backspace and mouse aliases for menus. Custom profiles retain original in-game text to avoid incorrect key prompts.','Nitro custom controls')
-            Start-Process notepad.exe -ArgumentList ('"'+$customKeys+'"')
         }
     } catch { [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Launcher error') }
 })
