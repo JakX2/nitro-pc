@@ -11,16 +11,20 @@ $exe = Join-Path $Root 'build-release\build\nitro.exe'
 $disc = Join-Path $Root 'nitro unpacked'
 $symbols = Join-Path $Root 'build-release\generated\symbols.tsv'
 $keys = Join-Path $Root 'keys.txt'
+$customKeys = Join-Path $Root 'nitro_keys_custom.txt'
+$profileArrows = Join-Path $PSScriptRoot 'nitro_keys_arrows.txt'
+$profileWasd = Join-Path $PSScriptRoot 'nitro_keys_wasd.txt'
 $nand = Join-Path $Root 'nand'
 $defaults = [ordered]@{
     window='1280x720'; fullscreen='off'; scale='1'; aspect='console'
-    frames_ahead='256'; input='keyboard'; audio='on'; aid_guard='on'
+    frames_ahead='256'; input='keyboard'; keyboard_profile='original'; audio='on'; aid_guard='on'
     audio_buffer='20'; diagnostics='off'
 }
 $allowed = @{
     window=@('854x480','1280x720','1600x900','1920x1080','2560x1440','3840x2160')
     fullscreen=@('off','on'); scale=@('1','2','3','4'); aspect=@('console','16:9','4:3')
     frames_ahead=@('4','16','32','64','128','256'); input=@('keyboard','pad','auto')
+    keyboard_profile=@('original','arrows','wasd','custom')
     audio=@('on','off'); aid_guard=@('on','off'); audio_buffer=@('20','40','60','80')
     diagnostics=@('off','on')
 }
@@ -50,9 +54,19 @@ function Save-Config($settings) {
         else { [IO.File]::Move($tmp,$config) }
     } finally { if ([IO.File]::Exists($tmp)) { [IO.File]::Delete($tmp) } }
 }
+function Get-KeyboardPath($settings) {
+    if ($settings.input -cne 'keyboard') { return $keys }
+    switch -CaseSensitive ($settings.keyboard_profile) {
+        'arrows' { return $profileArrows }
+        'wasd' { return $profileWasd }
+        'custom' { return $customKeys }
+        default { return $keys }
+    }
+}
 function Get-LaunchArguments($settings) {
+    $activeKeys = Get-KeyboardPath $settings
     # All paths are fixed Windows paths; no shell evaluation or arbitrary command strings.
-    $arguments = @(('"' + $disc + '"'),'--symbols',('"' + $symbols + '"'),'--nand',('"' + $nand + '"'),'--keys',('"' + $keys + '"'),
+    $arguments = @(('"' + $disc + '"'),'--symbols',('"' + $symbols + '"'),'--nand',('"' + $nand + '"'),'--keys',('"' + $activeKeys + '"'),
         '--scale',$settings.scale,'--window',$settings.window,'--input',$settings.input,
         '--frames-ahead',$settings.frames_ahead)
     if ($settings.fullscreen -ceq 'on') { $arguments += '--fullscreen' }
@@ -66,6 +80,12 @@ function Set-LaunchEnvironment($settings) {
     $env:WIIKIT_STRICT_DISC = '1'
     $env:NITRO_AID_GUARD = if ($settings.aid_guard -ceq 'on') { '1' } else { '0' }
     $env:NITRO_AUDIO_BUFFER_MS = $settings.audio_buffer
+    $env:NITRO_PC_NUNCHUK = '0'
+    [Environment]::SetEnvironmentVariable('NITRO_PC_PROMPTS',$null,'Process')
+    if ($settings.input -ceq 'keyboard' -and $settings.keyboard_profile -cne 'original') {
+        $env:NITRO_PC_NUNCHUK = '1'
+        if ($settings.keyboard_profile -cin @('arrows','wasd')) { $env:NITRO_PC_PROMPTS = $settings.keyboard_profile }
+    }
     foreach ($name in @('WIIKIT_DISCLOG','WIIKIT_AUDIODBG','NITRO_QUEUE_DIAG','NITRO_DISC_WAIT_SECONDS','WIIKIT_PROFILE')) {
         [Environment]::SetEnvironmentVariable($name,$null,'Process')
     }
@@ -78,6 +98,10 @@ function Start-Nitro($settings) {
         if (-not [IO.File]::Exists($path)) { throw "Missing required file: $path" }
     }
     if (-not [IO.Directory]::Exists((Join-Path $disc 'files'))) { throw 'Missing extracted files directory' }
+    if ($settings.input -ceq 'keyboard' -and $settings.keyboard_profile -cne 'original') {
+        $path = Get-KeyboardPath $settings
+        if (-not [IO.File]::Exists($path)) { throw "Missing keyboard profile: $path. Use Edit key bindings to create a custom profile." }
+    }
     Save-Config $settings
     Set-LaunchEnvironment $settings
     if ($RuntimeBin -and [IO.Directory]::Exists($RuntimeBin)) { $env:PATH = "$RuntimeBin;$env:PATH" }
@@ -95,6 +119,7 @@ if ($DryRun) {
     Write-Output ('Arguments: ' + (Get-LaunchArguments $values))
     Write-Output "NITRO_CP_FIRST=$env:NITRO_CP_FIRST WIIKIT_STRICT_DISC=$env:WIIKIT_STRICT_DISC NITRO_AID_GUARD=$env:NITRO_AID_GUARD NITRO_AUDIO_BUFFER_MS=$env:NITRO_AUDIO_BUFFER_MS"
     Write-Output "WIIKIT_AUDIODBG=$env:WIIKIT_AUDIODBG NITRO_QUEUE_DIAG=$env:NITRO_QUEUE_DIAG"
+    Write-Output "NITRO_PC_NUNCHUK=$env:NITRO_PC_NUNCHUK NITRO_PC_PROMPTS=$env:NITRO_PC_PROMPTS"
     exit 0
 }
 
@@ -107,7 +132,7 @@ $iconPath = Join-Path $Root 'nfsnitro.ico'
 if ([IO.File]::Exists($iconPath)) {
     try { $form.Icon = New-Object Drawing.Icon($iconPath) } catch { Write-Warning 'Launcher icon could not be loaded.' }
 }
-$clientHeight = [Math]::Min(650, [Math]::Max(300, [Windows.Forms.Screen]::PrimaryScreen.WorkingArea.Height - 80))
+$clientHeight = [Math]::Min(680, [Math]::Max(300, [Windows.Forms.Screen]::PrimaryScreen.WorkingArea.Height - 80))
 $form.ClientSize = New-Object Drawing.Size(520,$clientHeight)
 $form.AutoScroll = $true
 $form.FormBorderStyle = 'FixedDialog'
@@ -169,10 +194,15 @@ Add-Choice 'scale' 'Internal EFB scale (1x - 4x)' $allowed.scale $defaults.scale
 Add-Choice 'aspect' 'Console aspect setting' $allowed.aspect $defaults.aspect 129
 Add-Choice 'frames_ahead' 'Frames queued (experimental)' $allowed.frames_ahead $defaults.frames_ahead 166
 Add-Choice 'input' 'Input device (pad experimental)' $allowed.input $defaults.input 203
-Add-Choice 'audio' 'Audio output' $allowed.audio $defaults.audio 240
-Add-Choice 'aid_guard' 'AI interrupt guard' $allowed.aid_guard $defaults.aid_guard 277
-Add-Choice 'audio_buffer' 'Audio buffer target (ms)' $allowed.audio_buffer $defaults.audio_buffer 314
-Add-Choice 'diagnostics' 'Detailed diagnostics' $allowed.diagnostics $defaults.diagnostics 351
+Add-Choice 'keyboard_profile' 'Keyboard profile (new build)' $allowed.keyboard_profile $defaults.keyboard_profile 240
+Add-Choice 'audio' 'Audio output' $allowed.audio $defaults.audio 277
+Add-Choice 'aid_guard' 'AI interrupt guard' $allowed.aid_guard $defaults.aid_guard 314
+Add-Choice 'audio_buffer' 'Audio buffer target (ms)' $allowed.audio_buffer $defaults.audio_buffer 351
+Add-Choice 'diagnostics' 'Detailed diagnostics' $allowed.diagnostics $defaults.diagnostics 388
+$controls['keyboard_profile'].Enabled = ([string]$controls['input'].SelectedItem -ceq 'keyboard')
+$controls['input'].Add_SelectedIndexChanged({
+    $controls['keyboard_profile'].Enabled = ([string]$controls['input'].SelectedItem -ceq 'keyboard')
+})
 $presetLabel = New-Object Windows.Forms.Label
 $presetLabel.Text = 'Graphics preset'
 $presetLabel.Location = New-Object Drawing.Point(18,22)
@@ -197,9 +227,9 @@ foreach ($key in (Get-GraphicsPreset 'High Quality').Keys) {
 $form.Controls.Add($graphicsPreset)
 
 $note = New-Object Windows.Forms.Label
-$note.Text = "F11: fullscreen. Esc: host pause. Output size is independent of internal EFB scale. Settings apply at launch. Smaller queues and controller modes need validation. 256 frames is the original boot/race baseline."
-$note.Location = New-Object Drawing.Point(18,432)
-$note.Size = New-Object Drawing.Size(480,72)
+$note.Text = "PC profiles: Up/Down/Left/Right or WASD drive; Space also brakes/drifts; Alt/X nitro; E pickup; Q look back; R reset; Tab guest pause. Enter/click confirms, Backspace/right click goes back, IJKL navigate. F11 fullscreen; Esc host pause. New PC profiles require updated executable and gameplay validation."
+$note.Location = New-Object Drawing.Point(18,469)
+$note.Size = New-Object Drawing.Size(480,96)
 $form.Controls.Add($note)
 function Get-Settings {
     $settings = @{}
@@ -212,19 +242,30 @@ function Get-Settings {
 }
 $edit = New-Object Windows.Forms.Button
 $edit.Text = 'Edit key bindings'
-$edit.Location = New-Object Drawing.Point(18,510)
+$edit.Location = New-Object Drawing.Point(18,570)
 $edit.Size = New-Object Drawing.Size(154,34)
 $edit.Add_Click({
     try {
-        if (-not [IO.File]::Exists($keys)) {
-            [void][Windows.Forms.MessageBox]::Show('Launch Nitro once to generate the original WiiKit keys.txt. Then use this button to edit it.','Nitro controls')
-        } else { Start-Process notepad.exe -ArgumentList ('"'+$keys+'"') }
+        $profile = [string]$controls['keyboard_profile'].SelectedItem
+        if ($profile -ceq 'original') {
+            if (-not [IO.File]::Exists($keys)) {
+                [void][Windows.Forms.MessageBox]::Show('Launch Nitro once to generate the original WiiKit keys.txt. Then use this button to edit it.','Nitro controls')
+            } else { Start-Process notepad.exe -ArgumentList ('"'+$keys+'"') }
+        } else {
+            if (-not [IO.File]::Exists($customKeys)) {
+                $template = if ($profile -ceq 'wasd') { $profileWasd } else { $profileArrows }
+                [IO.File]::Copy($template,$customKeys)
+            }
+            $controls['keyboard_profile'].SelectedItem = 'custom'
+            [void][Windows.Forms.MessageBox]::Show('Edit the custom copy using SDL key names. A = accelerate/accept; B = brake/back; Shake = nitro; Z = pickup; C = look back; Minus = reset; Plus = pause. Stick Left/Right = steering. Keep Enter/Backspace and mouse aliases for menus. Custom profiles retain original in-game text to avoid incorrect key prompts.','Nitro custom controls')
+            Start-Process notepad.exe -ArgumentList ('"'+$customKeys+'"')
+        }
     } catch { [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Launcher error') }
 })
 $form.Controls.Add($edit)
 $logs = New-Object Windows.Forms.Button
 $logs.Text = 'Open logs'
-$logs.Location = New-Object Drawing.Point(184,510)
+$logs.Location = New-Object Drawing.Point(184,570)
 $logs.Size = New-Object Drawing.Size(112,34)
 $logs.Add_Click({
     try {
@@ -236,7 +277,7 @@ $logs.Add_Click({
 $form.Controls.Add($logs)
 $reset = New-Object Windows.Forms.Button
 $reset.Text = 'Reset defaults'
-$reset.Location = New-Object Drawing.Point(307,510)
+$reset.Location = New-Object Drawing.Point(307,570)
 $reset.Size = New-Object Drawing.Size(190,34)
 $reset.Add_Click({
     foreach ($key in $defaults.Keys) { $controls[$key].SelectedItem = $defaults[$key] }
@@ -245,13 +286,13 @@ $reset.Add_Click({
 $form.Controls.Add($reset)
 $save = New-Object Windows.Forms.Button
 $save.Text = 'Save settings'
-$save.Location = New-Object Drawing.Point(235,562)
+$save.Location = New-Object Drawing.Point(235,620)
 $save.Size = New-Object Drawing.Size(125,40)
 $save.Add_Click({ try { Save-Config (Get-Settings); [void][Windows.Forms.MessageBox]::Show('Settings saved.','Nitro') } catch { [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Launcher error') } })
 $form.Controls.Add($save)
 $play = New-Object Windows.Forms.Button
 $play.Text = 'Play'
-$play.Location = New-Object Drawing.Point(372,562)
+$play.Location = New-Object Drawing.Point(372,620)
 $play.Size = New-Object Drawing.Size(125,40)
 $script:gameProcess = $null
 $timer = New-Object Windows.Forms.Timer
