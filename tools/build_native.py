@@ -84,7 +84,7 @@ def main():
             print('NITRO_CONFIGURE_OK (native compilation not attempted)')
             return 0
         run('build', ['cmake', '--build', build, '--target', 'wiiboot', '--parallel', a.jobs], work, env)
-        exe = build/('wiiboot.exe' if os.name == 'nt' else 'wiiboot')
+        exe = build/('nitro.exe' if os.name == 'nt' else 'wiiboot')
         if not exe.is_file() or exe.stat().st_size == 0:
             raise RuntimeError('missing native executable')
         print(f'NITRO_BUILD_OK {exe}; boot not attempted')
