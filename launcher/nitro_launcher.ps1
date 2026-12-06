@@ -82,6 +82,7 @@ function Set-LaunchEnvironment($settings) {
     $env:NITRO_AID_GUARD = if ($settings.aid_guard -ceq 'on') { '1' } else { '0' }
     $env:NITRO_AUDIO_BUFFER_MS = $settings.audio_buffer
     $env:NITRO_PC_NUNCHUK = '0'
+    $env:NITRO_PC_GAMEPAD = if ($settings.input -ceq 'pad') { '1' } else { '0' }
     [Environment]::SetEnvironmentVariable('NITRO_PC_PROMPTS',$null,'Process')
     if ($settings.input -ceq 'keyboard' -and $settings.keyboard_profile -cne 'original') {
         $env:NITRO_PC_NUNCHUK = '1'
@@ -134,7 +135,7 @@ if ($DryRun) {
     Write-Output ('Arguments: ' + (Get-LaunchArguments $values))
     Write-Output "NITRO_CP_FIRST=$env:NITRO_CP_FIRST WIIKIT_STRICT_DISC=$env:WIIKIT_STRICT_DISC NITRO_AID_GUARD=$env:NITRO_AID_GUARD NITRO_AUDIO_BUFFER_MS=$env:NITRO_AUDIO_BUFFER_MS"
     Write-Output "WIIKIT_AUDIODBG=$env:WIIKIT_AUDIODBG NITRO_QUEUE_DIAG=$env:NITRO_QUEUE_DIAG"
-    Write-Output "NITRO_PC_NUNCHUK=$env:NITRO_PC_NUNCHUK NITRO_PC_PROMPTS=$env:NITRO_PC_PROMPTS"
+    Write-Output "NITRO_PC_GAMEPAD=$env:NITRO_PC_GAMEPAD NITRO_PC_NUNCHUK=$env:NITRO_PC_NUNCHUK NITRO_PC_PROMPTS=$env:NITRO_PC_PROMPTS"
     exit 0
 }
 
@@ -208,7 +209,7 @@ Add-Choice 'fullscreen' 'Fullscreen' $allowed.fullscreen $defaults.fullscreen 55
 Add-Choice 'scale' 'Internal EFB scale (1x - 4x)' $allowed.scale $defaults.scale 92
 Add-Choice 'aspect' 'Console aspect setting' $allowed.aspect $defaults.aspect 129
 Add-Choice 'frames_ahead' 'Frames queued (experimental)' $allowed.frames_ahead $defaults.frames_ahead 166
-Add-Choice 'input' 'Input device (pad experimental)' $allowed.input $defaults.input 203
+Add-Choice 'input' 'Input device (pad = PC gamepad)' $allowed.input $defaults.input 203
 Add-Choice 'keyboard_profile' 'Keyboard profile (new build)' $allowed.keyboard_profile $defaults.keyboard_profile 240
 Add-Choice 'audio' 'Audio output' $allowed.audio $defaults.audio 277
 Add-Choice 'aid_guard' 'AI interrupt guard' $allowed.aid_guard $defaults.aid_guard 314
@@ -242,7 +243,17 @@ foreach ($key in (Get-GraphicsPreset 'High Quality').Keys) {
 $form.Controls.Add($graphicsPreset)
 
 $note = New-Object Windows.Forms.Label
-$note.Text = "Arrows/WASD presets: Space brakes/drifts; Alt/X nitro; E pickup; Q look back; R reset; Tab guest pause. Enter/click confirms, Backspace/right click goes back, IJKL navigate. Custom uses your saved binds. F11 fullscreen; Esc host pause. New profiles require updated executable and gameplay validation."
+function Update-InputNote {
+    $note.Text = if ([string]$controls['input'].SelectedItem -ceq 'pad') {
+        "PC gamepad (experimental): connect before Play. Left stick steers; RT/LT accelerate/brake; A accepts/pickup; B backs out/nitro; X also nitro; Y look back; Start pause. Classic Controller artwork remains. F11 fullscreen; Esc host pause."
+    } elseif ([string]$controls['input'].SelectedItem -ceq 'auto') {
+        "Auto retains the original upstream input path; use pad for the experimental PC gamepad profile or keyboard for mouse navigation and PC keyboard binds."
+    } else {
+        "Arrows/WASD: Space brakes/drifts; Alt/X nitro; E pickup; Q look back; R reset; Tab guest pause. Enter/click confirms, Backspace/right click goes back, IJKL navigate. Custom uses saved binds. F11 fullscreen; Esc host pause."
+    }
+}
+Update-InputNote
+$controls['input'].Add_SelectedIndexChanged({ Update-InputNote })
 $note.Location = New-Object Drawing.Point(18,469)
 $note.Size = New-Object Drawing.Size(480,96)
 $form.Controls.Add($note)
