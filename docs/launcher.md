@@ -1,0 +1,78 @@
+# Nitro PC launcher (first development version)
+
+Run `Nitro Launcher.cmd` from the repository root in Explorer, or open
+the PowerShell script directly. No game recompilation, Python, MSYS2
+terminal or new runtime patches are required if the current
+`C:\Nitro\build-release\build\nitro.exe` is already built with the
+experimental audio switches. Windows PowerShell 5.1 and WinForms are
+used. The CMD wrapper uses ExecutionPolicy Bypass for this invocation
+only; it does not change Windows policy permanently.
+
+From CLANG64:
+
+    cd ~/nitro-pc
+    git pull
+    explorer.exe .
+
+Double-click Nitro Launcher.cmd. For a terminal-only argument preview:
+
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File launcher/nitro_launcher.ps1 -DryRun
+
+The defaults match the tested B configuration (1x EFB, 1280x720 window,
+keyboard, 256 frame queue, AID guard on, 20 ms audio buffer). The 256
+limit is retained conservatively, not an actual latency measurement.
+The latest combined 4x / 4-frame test showed a long AX stall, so small
+queues remain experimental. The AI guard is helpful but not a proven
+complete long-session fix.
+
+## Available settings
+
+* Original / Performance / High Quality / Custom presets set only the
+  supported internal EFB scale (1/2/4; manual 3 also available).
+* 854x480 through 3840x2160 output window, fullscreen, console/16:9/4:3.
+  Fullscreen uses WiiKit behavior; output window selection is not a
+  guarantee of exclusive fullscreen mode. Explicit aspect can persist
+  to NAND SYSCONF.
+* Keyboard, SDL pad or auto. Pad/auto support and game-specific
+  mappings remain unqualified. Edit key bindings opens the actual
+  WiiKit keys.txt in Notepad; launch once if absent. Original bindings
+  and prompts retained. No Undercover-specific key profile is imposed.
+* Audio on/off, guard on/off, 20/40/60/80 ms buffer target, detailed
+  diagnostics. All launches set CP-first and strict disc reads.
+* 4/16/32/64/128/256 queue limit; no claim that the limit bounds actual
+  latency. Other inherited research diagnostic switches are cleared.
+* Save settings to C:\Nitro\nitro_pc.ini, with atomic replacement and
+  previous settings backup. Reset restores UI defaults; Save or Play
+  persists them. The launcher translates settings to supported CLI
+  options and environment variables, not Undercover's --config parser.
+* Existing game saves at C:\Nitro\nand and existing keys.txt reused.
+  No original assets or game executable distributed.
+* Each launch redirects stdout and stderr separately to unique files in
+  C:\Nitro\logs. The launcher stays open and prevents another Play
+  until that process exits. Open logs opens the directory. Nonzero
+  exit status is reported when the game closes.
+* Owner-local C:\Nitro\nfsnitro.ico is used for the launcher window if
+  present. The already-built game icon is independent.
+
+Alternate root/runtime directories can be passed as -Root and
+-RuntimeBin to the script. Root layout otherwise matches the current
+owner build. Default runtime DLL search adds C:\msys64\clang64\bin
+if present; otherwise the installed PATH is retained.
+
+## Provenance and verification limits
+
+Adapted directly from Undercover's
+research/wiicompiled_undercover/undercover_launcher.ps1 on
+research/wiicompiled-undercover, blob
+fdc9e90ece79e8785dec78e4deccf25ba31c0cd2. Reuses WinForms choice and
+preset helpers, INI validation and atomic-save design. The pinned
+WiiKit wiiboot.cpp argument parser and video.cpp key parser were
+inspected against local source. No UC-specific runtime flags,
+filtering, AA, VSync, LOD, motion blur, HUD, artwork, warning skipping
+or gamepad remapping have been blindly copied.
+
+Windows PowerShell/WinForms is unavailable in the Linux research
+environment, so actual script parsing, UI, DLL resolution, persistence,
+redirected log completion and launching remain owner-test items.
+Use -DryRun first if needed. No Windows gameplay validation of this
+launcher is claimed. Preserve the existing terminal launch procedure.
