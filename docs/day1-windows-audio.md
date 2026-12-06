@@ -13,8 +13,13 @@ Linux incremental build with real SDL3, Clang 17 and CMake/Ninja completed (two 
 From the same repository checkout and CLANG64 shell used for the successful build, stop the game, then:
 
     git pull
-    cp -n /c/Nitro/build-release/build/wiiboot.exe /c/Nitro/build-release/build/wiiboot-baseline.exe
+    # Preserve the old working executable before rebuilding; its name may predate the rename.
+    if [ -f /c/Nitro/build-release/build/nitro.exe ]; then
+        cp -n /c/Nitro/build-release/build/nitro.exe /c/Nitro/build-release/build/wiiboot-baseline.exe
+    else
+        cp -n /c/Nitro/build-release/build/wiiboot.exe /c/Nitro/build-release/build/wiiboot-baseline.exe
+    fi
     python tools/prepare_audio_experiment.py --generated C:/Nitro/build-release/generated --patches C:/Nitro/build-release/patches --wiikit C:/Nitro/wiikit
     cmake --build /c/Nitro/build-release/build --target wiiboot --parallel 8
 
-Use the same disc, NAND, resolution and frame queue as the prior successful run. First test guard on at the default 20 ms buffer; then separately test guard off with 60 ms. Keep WIIKIT_AUDIODBG=1. Compare audible symptoms and counts of detailed 'a block without its AX frame', queue and dropped blocks. If either regresses, use wiiboot-baseline.exe. Preserve the baseline; do not lower the graphics queue or change DSP coefficients at the same time. To restore private sources, copy the two files from generated/.nitro-audio-originals back to generated, remove only the experimental patches/audio.cpp, and rebuild. The baseline exe can run without restoring source files.
+Launch the newly built nitro.exe (CMake target wiiboot). Use the same disc, NAND, resolution and frame queue as the prior successful run. First test guard on at the default 20 ms buffer; then separately test guard off with 60 ms. Keep WIIKIT_AUDIODBG=1. Compare audible symptoms and counts of detailed 'a block without its AX frame', queue and dropped blocks. If either regresses, use wiiboot-baseline.exe. Preserve the baseline; do not lower the graphics queue or change DSP coefficients at the same time. To restore private sources, copy the two files from generated/.nitro-audio-originals back to generated, remove only the experimental patches/audio.cpp, and rebuild. The baseline exe can run without restoring source files.
