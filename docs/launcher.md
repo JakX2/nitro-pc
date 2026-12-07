@@ -98,3 +98,21 @@ control description without touching the INI or starting the game.
 The scheme regression covers 32 plans, four profile descriptions and ten
 dry runs including deliberately stale environment settings.
 PowerShell execution is still required to validate these new tests.
+
+## Simplified player launcher
+
+The main window exposes graphics preset, output resolution, fullscreen,
+internal resolution, aspect, control scheme, keyboard profile and audio
+output. The four technical controls are now in Advanced settings:
+frame queue limit (256), audio timing guard (on), audio buffer (20 ms)
+and detailed diagnostics (off). The labels in parentheses are defaults.
+The existing INI keys, allowed values and runtime argument/environment
+semantics are unchanged. Existing settings are preserved, including
+non-default values; OK applies advanced edits to the launcher session,
+Cancel discards them, and Save settings or Play persists the complete
+configuration. Restore defaults in Advanced resets only those four
+fields; Reset defaults in the main window resets all settings.
+No executable rebuild is required for this launcher-only update.
+The WinForms layout and interactive modal behavior require Windows
+owner testing; the existing launcher parse and dry-run tests remain
+asset-free.

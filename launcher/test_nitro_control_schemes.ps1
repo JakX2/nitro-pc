@@ -158,7 +158,19 @@ try {
     try {[void](Get-NitroPlayerPadMaps $root 'pc_local')} catch {$rejected=$true}
     if(-not $rejected){throw 'Invalid player map accepted'}
     if((Get-NitroPlayerPadMaps $root 'xbox').Count -ne 0){throw 'Fixed mode read multiplayer file'}
-    Write-Host 'NITRO_SCHEMES_TEST passed 48 input plans, separate player maps, detection and 21 launcher dry runs'
+    # Technical settings remain compatible even though the normal UI
+    # now puts them behind a separate Advanced dialog.
+    $advancedIni=@('frames_ahead = 16','aid_guard = off','audio_buffer = 60','diagnostics = on','scale = 3','window = 1920x1080') -join [Environment]::NewLine
+    $iniPath=Join-Path $root 'nitro_pc.ini'
+    [IO.File]::WriteAllText($iniPath,$advancedIni,(New-Object Text.UTF8Encoding($false)))
+    $out=& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $launcher -Root $root -DryRun
+    if($LASTEXITCODE -ne 0){throw 'Advanced settings dry run failed'}
+    $output=$out -join [Environment]::NewLine
+    foreach($expected in @('--scale 3 --window 1920x1080','--frames-ahead 16','--watch 5','NITRO_AID_GUARD=0 NITRO_AUDIO_BUFFER_MS=60','WIIKIT_AUDIODBG=1 NITRO_QUEUE_DIAG=1')){
+        if(-not $output.Contains($expected)){throw "Advanced setting lost: $expected"}
+    }
+    Assert-Equal ([IO.File]::ReadAllText($iniPath)) $advancedIni 'Advanced settings dry run must preserve INI'
+    Write-Host 'NITRO_SCHEMES_TEST passed input plans, player maps, detection and launcher dry runs including saved advanced settings'
 } finally {
     foreach ($name in @('NITRO_PC_NITRO_DIRECT','NITRO_PC_NITRO_GESTURE','NITRO_PC_ART','NITRO_PC_CUSTOM_ART','NITRO_PC_PAD_MAP','NITRO_PC_MIXED','NITRO_PC_PAD_MAP_P1','NITRO_PC_PAD_MAP_P2','NITRO_PC_PAD_MAP_P3','NITRO_PC_PAD_MAP_P4')) { [Environment]::SetEnvironmentVariable($name,$originalEnvironment[$name],'Process') }
     Remove-Item -LiteralPath $root -Recurse -Force

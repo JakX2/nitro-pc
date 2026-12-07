@@ -206,7 +206,7 @@ $iconPath = Join-Path $Root 'nfsnitro.ico'
 if ([IO.File]::Exists($iconPath)) {
     try { $form.Icon = New-Object Drawing.Icon($iconPath) } catch { Write-Warning 'Launcher icon could not be loaded.' }
 }
-$clientHeight = [Math]::Min(680, [Math]::Max(300, [Windows.Forms.Screen]::PrimaryScreen.WorkingArea.Height - 80))
+$clientHeight = [Math]::Min(552, [Math]::Max(300, [Windows.Forms.Screen]::PrimaryScreen.WorkingArea.Height - 80))
 $form.ClientSize = New-Object Drawing.Size(520,$clientHeight)
 $form.AutoScroll = $true
 $form.FormBorderStyle = 'FixedDialog'
@@ -296,13 +296,86 @@ Add-Choice 'window' 'Output / window resolution' $allowed.window $defaults.windo
 Add-Choice 'fullscreen' 'Fullscreen' $allowed.fullscreen $defaults.fullscreen 55
 Add-Choice 'scale' 'Internal rendering resolution' $allowed.scale $defaults.scale 92
 Add-Choice 'aspect' 'Console aspect setting' $allowed.aspect $defaults.aspect 129
-Add-Choice 'frames_ahead' 'Frames queued (experimental)' $allowed.frames_ahead $defaults.frames_ahead 166
-Add-Choice 'control_scheme' 'Control scheme' @($script:nitroSchemes.Values) $defaults.control_scheme 203
-Add-Choice 'keyboard_profile' 'Keyboard profile' $allowed.keyboard_profile $defaults.keyboard_profile 240
-Add-Choice 'audio' 'Audio output' $allowed.audio $defaults.audio 277
-Add-Choice 'aid_guard' 'AI interrupt guard' $allowed.aid_guard $defaults.aid_guard 314
-Add-Choice 'audio_buffer' 'Audio buffer target (ms)' $allowed.audio_buffer $defaults.audio_buffer 351
-Add-Choice 'diagnostics' 'Detailed diagnostics' $allowed.diagnostics $defaults.diagnostics 388
+Add-Choice 'control_scheme' 'Control scheme' @($script:nitroSchemes.Values) $defaults.control_scheme 166
+Add-Choice 'keyboard_profile' 'Keyboard profile' $allowed.keyboard_profile $defaults.keyboard_profile 203
+Add-Choice 'audio' 'Audio output' $allowed.audio $defaults.audio 240
+# Advanced settings keep their saved values and existing CLI semantics.
+$advancedKeys=@('frames_ahead','aid_guard','audio_buffer','diagnostics')
+$advancedValues=@{}
+foreach($key in $advancedKeys) { $advancedValues[$key]=$values[$key] }
+function Edit-AdvancedSettings {
+    $dialog=New-Object Windows.Forms.Form
+    $dialog.Text='Nitro - advanced settings'
+    $dialog.StartPosition='CenterParent'
+    $dialog.FormBorderStyle='FixedDialog'
+    $dialog.MaximizeBox=$false
+    $dialog.MinimizeBox=$false
+    $dialog.ClientSize=New-Object Drawing.Size(480,360)
+    $dialog.AutoScroll=$true
+    $intro=New-Object Windows.Forms.Label
+    $intro.Text='These runtime and troubleshooting settings are normally best left at their defaults.'
+    $intro.Location=New-Object Drawing.Point(16,12)
+    $intro.Size=New-Object Drawing.Size(440,38)
+    $dialog.Controls.Add($intro)
+    $fields=@{}
+    $rows=@(
+        @{key='frames_ahead';label='Frame queue limit';hint='Experimental. Default 256; not a measured latency.'},
+        @{key='aid_guard';label='Audio timing guard';hint='Default on. Requires the experimental audio build.'},
+        @{key='audio_buffer';label='Audio buffer (ms)';hint='Default 20. Requires the experimental audio build.'},
+        @{key='diagnostics';label='Detailed diagnostics';hint='Default off. Enables verbose troubleshooting logs.'}
+    )
+    $y=54
+    foreach($row in $rows) {
+        $key=$row.key
+        $label=New-Object Windows.Forms.Label
+        $label.Text=$row.label
+        $label.Location=New-Object Drawing.Point(16,($y+4))
+        $label.Size=New-Object Drawing.Size(250,24)
+        $dialog.Controls.Add($label)
+        $choice=New-Object Windows.Forms.ComboBox
+        $choice.DropDownStyle='DropDownList'
+        $choice.Location=New-Object Drawing.Point(300,$y)
+        $choice.Size=New-Object Drawing.Size(160,24)
+        foreach($item in $allowed[$key]) { [void]$choice.Items.Add($item) }
+        $choice.SelectedItem=[string]$advancedValues[$key]
+        $fields[$key]=$choice
+        $dialog.Controls.Add($choice)
+        $hint=New-Object Windows.Forms.Label
+        $hint.Text=$row.hint
+        $hint.Location=New-Object Drawing.Point(16,($y+28))
+        $hint.Size=New-Object Drawing.Size(440,24)
+        $dialog.Controls.Add($hint)
+        $y+=60
+    }
+    $restore=New-Object Windows.Forms.Button
+    $restore.Text='Restore defaults'
+    $restore.Location=New-Object Drawing.Point(16,312)
+    $restore.Size=New-Object Drawing.Size(140,32)
+    $restore.Tag=$fields
+    $restore.Add_Click({param($sender,$eventArgs)
+        foreach($key in $sender.Tag.Keys) {$sender.Tag[$key].SelectedItem=$defaults[$key]}
+    })
+    $dialog.Controls.Add($restore)
+    $ok=New-Object Windows.Forms.Button
+    $ok.Text='OK'
+    $ok.Location=New-Object Drawing.Point(280,312)
+    $ok.Size=New-Object Drawing.Size(85,32)
+    $ok.DialogResult=[Windows.Forms.DialogResult]::OK
+    $dialog.Controls.Add($ok)
+    $cancel=New-Object Windows.Forms.Button
+    $cancel.Text='Cancel'
+    $cancel.Location=New-Object Drawing.Point(375,312)
+    $cancel.Size=New-Object Drawing.Size(85,32)
+    $cancel.DialogResult=[Windows.Forms.DialogResult]::Cancel
+    $dialog.Controls.Add($cancel)
+    $dialog.AcceptButton=$ok
+    $dialog.CancelButton=$cancel
+    try {
+        if($dialog.ShowDialog($form) -eq [Windows.Forms.DialogResult]::OK) {
+            foreach($key in $advancedKeys) {$advancedValues[$key]=[string]$fields[$key].SelectedItem}
+        }
+    } finally {$dialog.Dispose()}
+}
 $controls['keyboard_profile'].Enabled = ((Get-NitroSchemeId ([string]$controls['control_scheme'].SelectedItem)) -cin @('keyboard','pc_detect','pc_mixed'))
 $presetLabel = New-Object Windows.Forms.Label
 $presetLabel.Text = 'Graphics preset'
@@ -341,8 +414,8 @@ function Update-InputNote {
 Update-InputNote
 $controls['control_scheme'].Add_SelectedIndexChanged({ Update-InputNote })
 $controls['keyboard_profile'].Add_SelectedIndexChanged({ Update-InputNote })
-$note.Location = New-Object Drawing.Point(18,469)
-$note.Size = New-Object Drawing.Size(480,96)
+$note.Location = New-Object Drawing.Point(18,324)
+$note.Size = New-Object Drawing.Size(480,86)
 $form.Controls.Add($note)
 function Get-Settings {
     $settings = @{}
@@ -352,11 +425,16 @@ function Get-Settings {
         if ($value -cnotin $allowed[$key]) { throw "Invalid setting: $key" }
         $settings[$key] = $value
     }
+    foreach($key in $advancedKeys) {
+        $value=[string]$advancedValues[$key]
+        if($value -cnotin $allowed[$key]) {throw "Invalid advanced setting: $key"}
+        $settings[$key]=$value
+    }
     return $settings
 }
 $edit = New-Object Windows.Forms.Button
 $edit.Text = 'Edit key bindings'
-$edit.Location = New-Object Drawing.Point(18,570)
+$edit.Location = New-Object Drawing.Point(18,414)
 $edit.Size = New-Object Drawing.Size(154,34)
 $edit.Add_Click({
     try {
@@ -385,7 +463,7 @@ $edit.Add_Click({
 $form.Controls.Add($edit)
 $playerEdit=New-Object Windows.Forms.Button
 $playerEdit.Text='Player pad bindings'
-$playerEdit.Location=New-Object Drawing.Point(18,620)
+$playerEdit.Location=New-Object Drawing.Point(18,496)
 $playerEdit.Size=New-Object Drawing.Size(205,40)
 $playerEdit.Add_Click({
     try {
@@ -400,7 +478,7 @@ $form.Controls.Add($playerEdit)
 Update-InputNote
 $logs = New-Object Windows.Forms.Button
 $logs.Text = 'Open logs'
-$logs.Location = New-Object Drawing.Point(184,570)
+$logs.Location = New-Object Drawing.Point(184,414)
 $logs.Size = New-Object Drawing.Size(112,34)
 $logs.Add_Click({
     try {
@@ -412,24 +490,33 @@ $logs.Add_Click({
 $form.Controls.Add($logs)
 $reset = New-Object Windows.Forms.Button
 $reset.Text = 'Reset defaults'
-$reset.Location = New-Object Drawing.Point(307,570)
+$reset.Location = New-Object Drawing.Point(307,414)
 $reset.Size = New-Object Drawing.Size(190,34)
 $reset.Add_Click({
-    foreach ($key in $defaults.Keys) {
+    foreach ($key in $controls.Keys) {
         $controls[$key].SelectedItem = if ($key -ceq 'control_scheme') { $script:nitroSchemes[$defaults[$key]] } else { $defaults[$key] }
     }
+    foreach($key in $advancedKeys) {$advancedValues[$key]=$defaults[$key]}
     $graphicsPreset.SelectedItem = Get-CurrentGraphicsPreset $controls
 })
 $form.Controls.Add($reset)
+$advanced=New-Object Windows.Forms.Button
+$advanced.Text='Advanced settings...'
+$advanced.Location=New-Object Drawing.Point(18,454)
+$advanced.Size=New-Object Drawing.Size(479,32)
+$advanced.Add_Click({
+    try {Edit-AdvancedSettings} catch {[void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Advanced settings')}
+})
+$form.Controls.Add($advanced)
 $save = New-Object Windows.Forms.Button
 $save.Text = 'Save settings'
-$save.Location = New-Object Drawing.Point(235,620)
+$save.Location = New-Object Drawing.Point(235,496)
 $save.Size = New-Object Drawing.Size(125,40)
 $save.Add_Click({ try { Save-Config (Get-Settings); [void][Windows.Forms.MessageBox]::Show('Settings saved.','Nitro') } catch { [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Launcher error') } })
 $form.Controls.Add($save)
 $play = New-Object Windows.Forms.Button
 $play.Text = 'Play'
-$play.Location = New-Object Drawing.Point(372,620)
+$play.Location = New-Object Drawing.Point(372,496)
 $play.Size = New-Object Drawing.Size(125,40)
 $script:gameProcess = $null
 $timer = New-Object Windows.Forms.Timer
