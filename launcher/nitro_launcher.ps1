@@ -15,16 +15,18 @@ $customKeys = Join-Path $Root 'nitro_keys_custom.txt'
 $profileArrows = Join-Path $PSScriptRoot 'nitro_keys_arrows.txt'
 $profileWasd = Join-Path $PSScriptRoot 'nitro_keys_wasd.txt'
 . (Join-Path $PSScriptRoot 'nitro_custom_bindings.ps1')
+. (Join-Path $PSScriptRoot 'nitro_control_schemes.ps1')
+$profileWiiClassic = Join-Path $PSScriptRoot 'nitro_keys_wii_classic.txt'
 $nand = Join-Path $Root 'nand'
 $defaults = [ordered]@{
     window='1280x720'; fullscreen='off'; scale='1'; aspect='console'
-    frames_ahead='256'; input='keyboard'; keyboard_profile='original'; audio='on'; aid_guard='on'
+    frames_ahead='256'; control_scheme='keyboard'; keyboard_profile='original'; audio='on'; aid_guard='on'
     audio_buffer='20'; diagnostics='off'
 }
 $allowed = @{
     window=@('854x480','1280x720','1600x900','1920x1080','2560x1440','3840x2160')
     fullscreen=@('off','on'); scale=@('1','2','3','4'); aspect=@('console','16:9','4:3')
-    frames_ahead=@('4','16','32','64','128','256'); input=@('keyboard','pad','auto')
+    frames_ahead=@('4','16','32','64','128','256'); control_scheme=@($script:nitroSchemes.Keys)
     keyboard_profile=@('original','arrows','wasd','custom')
     audio=@('on','off'); aid_guard=@('on','off'); audio_buffer=@('20','40','60','80')
     diagnostics=@('off','on')
@@ -38,8 +40,17 @@ if ([IO.File]::Exists($config)) {
         if ($line -notmatch '^\s*([^#;=\s]+)\s*=\s*(.*?)\s*$') { throw "Malformed setting in $config" }
         $key = $Matches[1]; $value = $Matches[2]
         if ($seen.ContainsKey($key)) { throw "Duplicate INI setting: $key" }
+        if ($key -ceq 'input') {
+            # Validate the legacy value even if an explicit scheme is present.
+            $legacyScheme = Convert-NitroLegacyInput $value
+            $seen[$key] = $true
+            continue
+        }
         if ($key -cnotin $defaults.Keys -or $value -cnotin $allowed[$key]) { throw "Unknown or invalid setting: $key = $value" }
         $seen[$key] = $true; $values[$key] = $value
+    }
+    if ($seen.ContainsKey('input') -and -not $seen.ContainsKey('control_scheme')) {
+        $values.control_scheme = $legacyScheme
     }
 }
 function Save-Config($settings) {
@@ -56,8 +67,9 @@ function Save-Config($settings) {
     } finally { if ([IO.File]::Exists($tmp)) { [IO.File]::Delete($tmp) } }
 }
 function Get-KeyboardPath($settings) {
-    if ($settings.input -cne 'keyboard') { return $keys }
-    switch -CaseSensitive ($settings.keyboard_profile) {
+    if ($settings.control_scheme -ceq 'wii_classic') { return $profileWiiClassic }
+    $plan = Get-NitroInputPlan $settings.control_scheme $settings.keyboard_profile
+    switch -CaseSensitive ($plan.profile) {
         'arrows' { return $profileArrows }
         'wasd' { return $profileWasd }
         'custom' { return $customKeys }
@@ -66,9 +78,10 @@ function Get-KeyboardPath($settings) {
 }
 function Get-LaunchArguments($settings) {
     $activeKeys = Get-KeyboardPath $settings
+    $plan = Get-NitroInputPlan $settings.control_scheme $settings.keyboard_profile
     # All paths are fixed Windows paths; no shell evaluation or arbitrary command strings.
     $arguments = @(('"' + $disc + '"'),'--symbols',('"' + $symbols + '"'),'--nand',('"' + $nand + '"'),'--keys',('"' + $activeKeys + '"'),
-        '--scale',$settings.scale,'--window',$settings.window,'--input',$settings.input,
+        '--scale',$settings.scale,'--window',$settings.window,'--input',$plan.input,
         '--frames-ahead',$settings.frames_ahead)
     if ($settings.fullscreen -ceq 'on') { $arguments += '--fullscreen' }
     if ($settings.aspect -cne 'console') { $arguments += @('--aspect',$settings.aspect) }
@@ -81,13 +94,12 @@ function Set-LaunchEnvironment($settings) {
     $env:WIIKIT_STRICT_DISC = '1'
     $env:NITRO_AID_GUARD = if ($settings.aid_guard -ceq 'on') { '1' } else { '0' }
     $env:NITRO_AUDIO_BUFFER_MS = $settings.audio_buffer
-    $env:NITRO_PC_NUNCHUK = '0'
-    $env:NITRO_PC_GAMEPAD = if ($settings.input -ceq 'pad') { '1' } else { '0' }
+    $plan = Get-NitroInputPlan $settings.control_scheme $settings.keyboard_profile
+    $env:NITRO_PC_NUNCHUK = $plan.nunchuk
+    $env:NITRO_PC_GAMEPAD = $plan.pc_gamepad
+    $env:NITRO_WII_CLASSIC = $plan.wii_classic
     [Environment]::SetEnvironmentVariable('NITRO_PC_PROMPTS',$null,'Process')
-    if ($settings.input -ceq 'keyboard' -and $settings.keyboard_profile -cne 'original') {
-        $env:NITRO_PC_NUNCHUK = '1'
-        if ($settings.keyboard_profile -cin @('arrows','wasd')) { $env:NITRO_PC_PROMPTS = $settings.keyboard_profile }
-    }
+    if ($plan.prompts) { $env:NITRO_PC_PROMPTS = $plan.prompts }
     foreach ($name in @('WIIKIT_DISCLOG','WIIKIT_AUDIODBG','NITRO_QUEUE_DIAG','NITRO_DISC_WAIT_SECONDS','WIIKIT_PROFILE')) {
         [Environment]::SetEnvironmentVariable($name,$null,'Process')
     }
@@ -100,7 +112,9 @@ function Start-Nitro($settings) {
         if (-not [IO.File]::Exists($path)) { throw "Missing required file: $path" }
     }
     if (-not [IO.Directory]::Exists((Join-Path $disc 'files'))) { throw 'Missing extracted files directory' }
-    if ($settings.input -ceq 'keyboard' -and $settings.keyboard_profile -cne 'original') {
+    $plan = Get-NitroInputPlan $settings.control_scheme $settings.keyboard_profile
+    if ($settings.control_scheme -ceq 'wii_classic' -and -not [IO.File]::Exists($profileWiiClassic)) { throw 'Missing original Classic Controller configuration. Restore the launcher files.' }
+    if ($plan.profile -cne 'original') {
         $path = Get-KeyboardPath $settings
         if (-not [IO.File]::Exists($path)) { throw "Missing keyboard profile: $path. Use Edit key bindings to create a custom profile." }
         $map = Read-NitroBindings $path
@@ -110,12 +124,12 @@ function Start-Nitro($settings) {
             arrows='4d4dda9f6034787f0a01fa2e8e09f76c0ce2205ec62d998cb2dac66516e0fd04'
             wasd='e845cd3ad3f0a63aff61795019752431c847b4ed2c01000f2a0c047e4f6dee92'
         }
-        if ($expected.ContainsKey($settings.keyboard_profile)) {
+        if ($expected.ContainsKey($plan.profile)) {
             $normalized = [IO.File]::ReadAllText($path).Replace("`r`n","`n")
             $sha = [Security.Cryptography.SHA256]::Create()
             try { $digest = [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($normalized))).Replace('-','').ToLowerInvariant() }
             finally { $sha.Dispose() }
-            if ($digest -cne $expected[$settings.keyboard_profile]) { throw 'The preset was modified. Restore the shipped file or use the custom profile to avoid incorrect in-game prompts.' }
+            if ($digest -cne $expected[$plan.profile]) { throw 'The preset was modified. Restore the shipped file or use the custom profile to avoid incorrect in-game prompts.' }
         }
     }
     Save-Config $settings
@@ -135,7 +149,7 @@ if ($DryRun) {
     Write-Output ('Arguments: ' + (Get-LaunchArguments $values))
     Write-Output "NITRO_CP_FIRST=$env:NITRO_CP_FIRST WIIKIT_STRICT_DISC=$env:WIIKIT_STRICT_DISC NITRO_AID_GUARD=$env:NITRO_AID_GUARD NITRO_AUDIO_BUFFER_MS=$env:NITRO_AUDIO_BUFFER_MS"
     Write-Output "WIIKIT_AUDIODBG=$env:WIIKIT_AUDIODBG NITRO_QUEUE_DIAG=$env:NITRO_QUEUE_DIAG"
-    Write-Output "NITRO_PC_GAMEPAD=$env:NITRO_PC_GAMEPAD NITRO_PC_NUNCHUK=$env:NITRO_PC_NUNCHUK NITRO_PC_PROMPTS=$env:NITRO_PC_PROMPTS"
+    Write-Output "control_scheme=$($values.control_scheme) NITRO_PC_GAMEPAD=$env:NITRO_PC_GAMEPAD NITRO_WII_CLASSIC=$env:NITRO_WII_CLASSIC NITRO_PC_NUNCHUK=$env:NITRO_PC_NUNCHUK NITRO_PC_PROMPTS=$env:NITRO_PC_PROMPTS"
     exit 0
 }
 
@@ -200,6 +214,7 @@ function Add-Choice($key,$label,$choices,$fallback,$y) {
     $c.DropDownStyle = 'DropDownList'
     foreach ($v in $choices) { [void]$c.Items.Add($v) }
     $current = if ($values.ContainsKey($key)) { [string]$values[$key] } else { $fallback }
+    if ($key -ceq 'control_scheme') { $current = $script:nitroSchemes[$current] }
     $c.SelectedItem = $current
     $form.Controls.Add($c)
     $controls[$key] = $c
@@ -209,16 +224,13 @@ Add-Choice 'fullscreen' 'Fullscreen' $allowed.fullscreen $defaults.fullscreen 55
 Add-Choice 'scale' 'Internal EFB scale (1x - 4x)' $allowed.scale $defaults.scale 92
 Add-Choice 'aspect' 'Console aspect setting' $allowed.aspect $defaults.aspect 129
 Add-Choice 'frames_ahead' 'Frames queued (experimental)' $allowed.frames_ahead $defaults.frames_ahead 166
-Add-Choice 'input' 'Input device (pad = PC gamepad)' $allowed.input $defaults.input 203
-Add-Choice 'keyboard_profile' 'Keyboard profile (new build)' $allowed.keyboard_profile $defaults.keyboard_profile 240
+Add-Choice 'control_scheme' 'Control scheme' @($script:nitroSchemes.Values) $defaults.control_scheme 203
+Add-Choice 'keyboard_profile' 'Keyboard profile' $allowed.keyboard_profile $defaults.keyboard_profile 240
 Add-Choice 'audio' 'Audio output' $allowed.audio $defaults.audio 277
 Add-Choice 'aid_guard' 'AI interrupt guard' $allowed.aid_guard $defaults.aid_guard 314
 Add-Choice 'audio_buffer' 'Audio buffer target (ms)' $allowed.audio_buffer $defaults.audio_buffer 351
 Add-Choice 'diagnostics' 'Detailed diagnostics' $allowed.diagnostics $defaults.diagnostics 388
-$controls['keyboard_profile'].Enabled = ([string]$controls['input'].SelectedItem -ceq 'keyboard')
-$controls['input'].Add_SelectedIndexChanged({
-    $controls['keyboard_profile'].Enabled = ([string]$controls['input'].SelectedItem -ceq 'keyboard')
-})
+$controls['keyboard_profile'].Enabled = ((Get-NitroSchemeId ([string]$controls['control_scheme'].SelectedItem)) -ceq 'keyboard')
 $presetLabel = New-Object Windows.Forms.Label
 $presetLabel.Text = 'Graphics preset'
 $presetLabel.Location = New-Object Drawing.Point(18,22)
@@ -244,16 +256,13 @@ $form.Controls.Add($graphicsPreset)
 
 $note = New-Object Windows.Forms.Label
 function Update-InputNote {
-    $note.Text = if ([string]$controls['input'].SelectedItem -ceq 'pad') {
-        "PC gamepad (experimental): connect before Play. Left stick steers; RT/LT accelerate/brake; A accepts/pickup; B backs out/nitro; X also nitro; Y look back; Start pause. Classic Controller artwork remains. F11 fullscreen; Esc host pause."
-    } elseif ([string]$controls['input'].SelectedItem -ceq 'auto') {
-        "Auto retains the original upstream input path; use pad for the experimental PC gamepad profile or keyboard for mouse navigation and PC keyboard binds."
-    } else {
-        "Arrows/WASD: Space brakes/drifts; Alt/X nitro; E pickup; Q look back; R reset; Tab guest pause. Enter/click confirms, Backspace/right click goes back, IJKL navigate. Custom uses saved binds. F11 fullscreen; Esc host pause."
-    }
+    $id = Get-NitroSchemeId ([string]$controls['control_scheme'].SelectedItem)
+    $note.Text = Get-NitroSchemeNote $id
+    $controls['keyboard_profile'].Enabled = ($id -ceq 'keyboard')
+    if ($null -ne $edit) { $edit.Enabled = ($id -ceq 'keyboard') }
 }
 Update-InputNote
-$controls['input'].Add_SelectedIndexChanged({ Update-InputNote })
+$controls['control_scheme'].Add_SelectedIndexChanged({ Update-InputNote })
 $note.Location = New-Object Drawing.Point(18,469)
 $note.Size = New-Object Drawing.Size(480,96)
 $form.Controls.Add($note)
@@ -261,6 +270,7 @@ function Get-Settings {
     $settings = @{}
     foreach ($key in $controls.Keys) {
         $value = [string]$controls[$key].SelectedItem
+        if ($key -ceq 'control_scheme') { $value = Get-NitroSchemeId $value }
         if ($value -cnotin $allowed[$key]) { throw "Invalid setting: $key" }
         $settings[$key] = $value
     }
@@ -285,6 +295,7 @@ $edit.Add_Click({
     } catch { [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Launcher error') }
 })
 $form.Controls.Add($edit)
+Update-InputNote
 $logs = New-Object Windows.Forms.Button
 $logs.Text = 'Open logs'
 $logs.Location = New-Object Drawing.Point(184,570)
@@ -302,7 +313,9 @@ $reset.Text = 'Reset defaults'
 $reset.Location = New-Object Drawing.Point(307,570)
 $reset.Size = New-Object Drawing.Size(190,34)
 $reset.Add_Click({
-    foreach ($key in $defaults.Keys) { $controls[$key].SelectedItem = $defaults[$key] }
+    foreach ($key in $defaults.Keys) {
+        $controls[$key].SelectedItem = if ($key -ceq 'control_scheme') { $script:nitroSchemes[$defaults[$key]] } else { $defaults[$key] }
+    }
     $graphicsPreset.SelectedItem = Get-CurrentGraphicsPreset $controls
 })
 $form.Controls.Add($reset)
