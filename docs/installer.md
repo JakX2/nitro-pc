@@ -54,11 +54,26 @@ GAME-DATA.txt. Both staging and the installer itself use file allowlists;
 no retail disc files, fonts, loose icons, saves, INIs, logs, custom maps,
 generated C++ or unrelated DLLs are intentionally packaged.
 
-Before playing, copy your own extracted disc's sys and files folders
-into the installed game-data directory, as described in GAME-DATA.txt.
-The launcher checks the required files and supported DOL hash on Play.
-No retail content is downloaded. The installed game-data folder and
-user-supplied files remain on uninstall.
+Before playing, select the folder containing your own extracted retail
+R7XE69 disc's sys and files directories. Setup offers the import wizard
+after installation, and double-clicking nitro.exe or pressing Play
+opens it automatically if game-data is empty. The portable launcher
+also has an Import game data button.
+
+The wizard checks the DOL SHA-256, boot ID, FST structure, exact file
+paths and sizes, copies only listed files plus the five system files
+to a temporary sibling directory, validates the copy, and publishes it
+only when complete. It shows progress without blocking the UI, checks
+available space and refuses to replace a nonempty destination. A failed
+import does not change source files or overwrite existing game-data.
+This is structural and size validation, not a hash of every retail asset.
+You may still manually copy sys/ and files/ instead; Play validates them.
+Imported data survives update and uninstall.
+
+ISO, WBFS and RVZ images are not read directly by this wizard. Extract
+the image with your own existing disc extraction tools first, then
+select the extracted directory. The pinned WiiKit Python extractor
+supports these formats, but is not bundled with the player installer.
 
 First launch uses the existing runtime defaults and the Arrows keyboard
 preset. Select PS4/Xbox/automatic mode in Nitro Settings if preferred.
@@ -85,7 +100,7 @@ game before running setup; do not force-close an active race.
 
 1. Build the installer and install to a fresh path containing spaces.
 2. Launch from Explorer and Start menu, without a CLANG64 terminal.
-3. Confirm game-data is empty, then supply your own extracted disc.
+3. Confirm game-data is empty. Launch directly and use the import wizard.
    Open Nitro Settings, select a profile, save and double-click Play.
 4. Complete a race, close the game, confirm saved settings and progress.
 5. Install the same setup again; verify settings and saves survive.

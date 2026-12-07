@@ -62,6 +62,8 @@ jobs:
           cmake --build "$env:RUNNER_TEMP/nitro-direct" --config Debug
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           ctest --test-dir "$env:RUNNER_TEMP/nitro-direct" -C Debug --output-on-failure
+      - name: Validate game-data importer
+        run: .\launcher\test_nitro_data_import.ps1
       - name: Compile and exercise synthetic installer
         run: .\installer\test_installer.ps1
   runtime:

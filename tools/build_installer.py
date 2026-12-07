@@ -18,6 +18,7 @@ LAUNCHER = (
     'nitro_launcher.ps1', 'nitro_control_schemes.ps1',
     'nitro_custom_bindings.ps1', 'nitro_custom_pad.ps1',
     'nitro_pad_capture.ps1', 'NitroKeyCapture.cs',
+    'nitro_data_import.ps1', 'NitroDataImport.cs',
     'nitro_keys_arrows.txt', 'nitro_keys_wasd.txt', 'nitro_keys_wii_classic.txt',
 )
 

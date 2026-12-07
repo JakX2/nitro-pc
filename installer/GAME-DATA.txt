@@ -3,7 +3,15 @@ NITRO PC - REQUIRED GAME DATA
 No original Wii disc files are included in this installer.
 
 Supply your own extracted North American retail Wii disc (R7XE69).
-Copy its sys and files directories into the installed game-data folder:
+After installation choose Import your own game data, or double-click
+nitro.exe. Select the extracted folder containing sys and files.
+The wizard checks the disc revision and file inventory, then imports
+the files into game-data. Your source folder remains unchanged.
+
+ISO, WBFS and RVZ images must be extracted first using your own disc
+extraction tools. The wizard currently accepts extracted folders only.
+
+Manual alternative:
 
     Nitro PC/
         nitro.exe

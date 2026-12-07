@@ -41,6 +41,8 @@ Source: "{#PayloadDir}\launcher\nitro_custom_bindings.ps1"; DestDir: "{app}\laun
 Source: "{#PayloadDir}\launcher\nitro_custom_pad.ps1"; DestDir: "{app}\launcher"; Flags: ignoreversion
 Source: "{#PayloadDir}\launcher\nitro_pad_capture.ps1"; DestDir: "{app}\launcher"; Flags: ignoreversion
 Source: "{#PayloadDir}\launcher\NitroKeyCapture.cs"; DestDir: "{app}\launcher"; Flags: ignoreversion
+Source: "{#PayloadDir}\launcher\nitro_data_import.ps1"; DestDir: "{app}\launcher"; Flags: ignoreversion
+Source: "{#PayloadDir}\launcher\NitroDataImport.cs"; DestDir: "{app}\launcher"; Flags: ignoreversion
 Source: "{#PayloadDir}\launcher\nitro_keys_arrows.txt"; DestDir: "{app}\launcher"; Flags: ignoreversion
 Source: "{#PayloadDir}\launcher\nitro_keys_wasd.txt"; DestDir: "{app}\launcher"; Flags: ignoreversion
 Source: "{#PayloadDir}\launcher\nitro_keys_wii_classic.txt"; DestDir: "{app}\launcher"; Flags: ignoreversion
@@ -56,7 +58,7 @@ Name: "{autodesktop}\Nitro PC"; Filename: "{app}\nitro.exe"; WorkingDir: "{app}"
 Name: "{group}\Uninstall Nitro PC"; Filename: "{uninstallexe}"
 
 [Run]
-Filename: "{app}\GAME-DATA.txt"; Description: "Read how to add your own game data"; Flags: postinstall shellexec skipifsilent nowait
+Filename: "{app}\Nitro Launcher.cmd"; Parameters: "-ImportData"; Description: "Import your own game data"; WorkingDir: "{app}"; Flags: postinstall shellexec skipifsilent waituntilterminated
 Filename: "{app}\Nitro Launcher.cmd"; Description: "Open Nitro settings"; WorkingDir: "{app}"; Flags: postinstall shellexec skipifsilent nowait unchecked
 
 ; No UninstallDelete entries. Runtime-created saves, settings, shader

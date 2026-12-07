@@ -2,19 +2,19 @@
 # Source: research/wiicompiled-undercover, research/wiicompiled_undercover/undercover_launcher.ps1
 # Original blob: fdc9e90ece79e8785dec78e4deccf25ba31c0cd2
 param([string]$Root = 'C:\Nitro', [string]$RuntimeBin = 'C:\msys64\clang64\bin',
-    [switch]$DryRun, [switch]$PlayNow)
+    [switch]$DryRun, [switch]$PlayNow, [switch]$ImportData)
 $ErrorActionPreference = 'Stop'
 # Direct launch has no visible PowerShell console. Report initialization
 # errors (including malformed INI files) before the PlayNow branch too.
 trap {
-    if ($PlayNow) {
+    if ($PlayNow -or $ImportData) {
         Add-Type -AssemblyName System.Windows.Forms
         [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Nitro startup error')
         exit 1
     }
     break
 }
-if ($DryRun -and $PlayNow) {throw 'Choose DryRun or PlayNow, not both.'}
+if (([int][bool]$DryRun + [int][bool]$PlayNow + [int][bool]$ImportData) -gt 1) {throw 'Choose one of DryRun, PlayNow or ImportData.'}
 # A copied launcher beside a packaged executable automatically uses
 # its own directory, without changing the existing developer layout.
 $scriptRoot=Split-Path -Parent $PSScriptRoot
@@ -43,6 +43,7 @@ $profileArrows = Join-Path $PSScriptRoot 'nitro_keys_arrows.txt'
 $profileWasd = Join-Path $PSScriptRoot 'nitro_keys_wasd.txt'
 . (Join-Path $PSScriptRoot 'nitro_custom_bindings.ps1')
 . (Join-Path $PSScriptRoot 'nitro_control_schemes.ps1')
+. (Join-Path $PSScriptRoot 'nitro_data_import.ps1')
 $profileWiiClassic = Join-Path $PSScriptRoot 'nitro_keys_wii_classic.txt'
 $nand = Join-Path $Root 'nand'
 $defaults = [ordered]@{
@@ -165,13 +166,8 @@ function Set-LaunchEnvironment($settings) {
 function Start-Nitro($settings) {
     $savedSettings=$settings
     if ($portable) {
-        if (-not [IO.File]::Exists((Join-Path $disc 'sys\main.dol')) -or -not [IO.Directory]::Exists((Join-Path $disc 'files'))) {
-            throw "Game data is not installed. Copy your own extracted R7XE69 Wii disc's sys and files folders into $disc. See GAME-DATA.txt in the installation directory."
-        }
-        $hash=(Get-FileHash -LiteralPath (Join-Path $disc 'sys\main.dol') -Algorithm SHA256).Hash
-        if ($hash -ine '5c5dc9726bf1ed9bf98e97f9aa767d0a7ee29df85afef530c45079250bc3f98f') {
-            throw 'Unsupported main.dol. Use the supported retail R7XE69 Wii disc, not a prototype or another revision.'
-        }
+        # The modal importer is invoked only on Play, never in DryRun.
+        if (-not (Confirm-NitroGameData $form $disc)) {return $null}
     }
     foreach ($path in @($exe,$symbols,(Join-Path $disc 'sys\main.dol'),(Join-Path $disc 'sys\fst.bin'),(Join-Path $disc 'sys\boot.bin'),(Join-Path $disc 'sys\bi2.bin'),(Join-Path $disc 'sys\apploader.img'))) {
         if (-not [IO.File]::Exists($path)) { throw "Missing required file: $path" }
@@ -233,10 +229,22 @@ if ($DryRun) {
     exit 0
 }
 
+if ($ImportData) {
+    Add-Type -AssemblyName System.Windows.Forms
+    try {
+        if (-not $portable) {throw 'The game-data importer is for an installed portable build.'}
+        [void](Confirm-NitroGameData $null $disc)
+        exit 0
+    } catch {
+        [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Nitro game data')
+        exit 1
+    }
+}
 if ($PlayNow) {
     Add-Type -AssemblyName System.Windows.Forms
     try {
         $directProcess=Start-Nitro $values
+        if ($null -eq $directProcess) {exit 0}
         try {
             $directProcess.WaitForExit()
             $exitCode=$directProcess.ExitCode
@@ -557,10 +565,24 @@ $advanced=New-Object Windows.Forms.Button
 $advanced.Text='Advanced settings...'
 $advanced.Location=New-Object Drawing.Point(18,454)
 $advanced.Size=New-Object Drawing.Size(479,32)
+if($portable) {$advanced.Size=New-Object Drawing.Size(230,32)}
 $advanced.Add_Click({
     try {Edit-AdvancedSettings} catch {[void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Advanced settings')}
 })
 $form.Controls.Add($advanced)
+if($portable) {
+    $importButton=New-Object Windows.Forms.Button
+    $importButton.Text='Import game data...'
+    $importButton.Location=New-Object Drawing.Point(260,454)
+    $importButton.Size=New-Object Drawing.Size(237,32)
+    $importButton.Add_Click({
+        try {
+            if ($null -ne $script:gameProcess -and -not $script:gameProcess.HasExited) {throw 'Close Nitro before importing game data.'}
+            [void](Confirm-NitroGameData $form $disc)
+        } catch {[void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Nitro game data')}
+    })
+    $form.Controls.Add($importButton)
+}
 $save = New-Object Windows.Forms.Button
 $save.Text = 'Save settings'
 $save.Location = New-Object Drawing.Point(235,496)
@@ -597,6 +619,7 @@ $form.Add_FormClosing({
 $play.Add_Click({
     try {
         $script:gameProcess = Start-Nitro (Get-Settings)
+        if ($null -eq $script:gameProcess) {return}
         $play.Text = 'Running...'
         $play.Enabled = $false
         $timer.Start()
