@@ -72,6 +72,11 @@ jobs:
           ref: f5e5f6588921eed3d7d048ce43d9eb1ff0da0ffc
           path: .deps/sdl
           persist-credentials: false
+      - name: Install real OpenGL core declarations
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgl-dev
+          test -f /usr/include/GL/glcorearb.h
       - name: Build pinned SDL3 (controller tests only)
         run: |
           cmake -S .deps/sdl -B "$RUNNER_TEMP/sdl-build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/sdl-install" -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DSDL_UNIX_CONSOLE_BUILD=ON -DSDL_VIDEO=OFF -DSDL_AUDIO=OFF -DSDL_RENDER=OFF -DSDL_GPU=OFF -DSDL_CAMERA=OFF

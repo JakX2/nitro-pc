@@ -78,3 +78,15 @@ including Python 3.9 on Windows. The asset-free CI suite executes these
 scripts against the actual public pinned WiiKit checkout in addition to
 the mocked build orchestration tests. This is not a full retail translation
 or Windows game build.
+
+## Updating the existing Windows build
+
+In the existing CLANG64 shell, preserve the current executable and
+controller helper before rebuilding. See the [release checklist](release-validation.md)
+for exact commands and rollback boundaries. The target wiiboot now also
+builds the separate nitro-pad-capture.exe beside nitro.exe, using the
+same SDL3 package. It is required for physical controller capture and
+automatic startup detection; fixed profiles and manual binding edits
+do not require it. A new complete retail translation is not normally
+needed for these runtime/launcher updates. CMake configuration must
+succeed against the original pinned runtime and existing private sources.

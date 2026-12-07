@@ -5,11 +5,11 @@ Experimental native Windows x64 port of the retail Wii edition using WiiKit stat
 ## Current development status (2026-12-07)
 
 - Native retail translation: 35,135 entries and 31 SDK hooks in the baseline, with a successful Linux x86-64 build.
-- Windows frontend and gameplay reported working; intermittent audio ticks remain under investigation.
+- Windows frontend, gameplay and audio reported working by the owner. Earlier builds had occasional audio ticks; no further audio tuning is planned without a reproduced issue.
 - Windows launcher, resolution/internal scale, fullscreen, audio and input configuration.
-- Fixed Arrows/WASD keyboard profiles, custom bindings, and positional Xbox/PS4 controller mappings. DualShock 4 detection was owner-confirmed; full controller race, rumble and mixed-device split-screen validation is outstanding.
+- Fixed Arrows/WASD and Xbox/PS4 profiles; custom keyboard and controller mappings with physical press-to-bind; automatic startup detection. Experimental mixed keyboard/controller and all-controller local multiplayer profiles with independent controller mappings per guest slot. These have asset-free regression coverage; physical controller races and split-screen gameplay remain unverified.
 - PC startup warning suppression and HOME filtering; optional original behavior in direct developer launches.
-- Procedural replacement controller illustrations, button glyphs and English fixed-keyboard prompts. The latest GLOBALB controls-screen artwork has passed isolated private-archive validation for the raw and JDLZ routes, not full Windows in-game validation.
+- Procedural replacement controller illustrations and button glyphs for fixed and custom profiles, plus selected English prompts. The earlier GLOBALB implementation passed isolated private-archive validation for raw and JDLZ routes; later artwork changes require Windows visual testing. Multiplayer retains original shared artwork.
 
 No claims of complete compatibility, arbitrary dynamic control prompts, physical Wii motion support, or finished multiplayer support.
 
@@ -26,6 +26,10 @@ python tools/build_native.py --disc "C:/Nitro/nitro unpacked" --wiikit C:/Nitro/
 This command is a documented layout, not a newly verified end-to-end Windows build. Do not overwrite an existing working build; see the incremental rebuild instructions in the linked docs. Add `--windows-icon C:/Nitro/nfsnitro.ico` only if you have the local icon. Omit `--audio-experiment` for the unmodified audio baseline; launcher guard/buffer controls will not affect that baseline.
 
 Run `Nitro Launcher.cmd` from the repository after building. See [launcher](docs/launcher.md), [keyboard controls](docs/pc-input.md), [gamepad controls](docs/pc-gamepad.md), [PC artwork](docs/pc-artwork.md) and [startup behavior](docs/pc-startup-home.md). For audio diagnostics see [Windows audio timing](docs/day1-windows-audio.md).
+
+## Release readiness
+
+Use the [Windows release validation checklist](docs/release-validation.md) before tagging a public preview. Automated checks validate source-level and asset-free behavior, not end-to-end Windows gameplay. No release tag or binary distribution has been prepared by this checklist.
 
 ## Research and validation
 
