@@ -46,3 +46,23 @@ Do not concatenate sessions. This diagnostic tool is not an audio fix.
 Run the five synthetic parser tests with:
 
     python -m unittest discover -s tools -p test_audio_log_summary.py -v
+
+## AI DMA stop/restart deadline
+
+The exact pinned WiiKit hw.cpp keeps ai_wait_from across AI DMA disable
+and enable. If a session is stopped while waiting for its AX frame, a
+later session can inherit an expired wait timestamp and give up on the
+next due block without its normal patience interval. The CMake runtime
+layer now resets that timestamp on actual enable-bit transitions only.
+It preserves the original immediate first block, register writes,
+interrupts, steady-state pacing, 50 ms wait budget and repeated
+same-state writes. It is applied to the existing private CP-first hw.cpp
+at configuration time; no regeneration of guest code or audio patch is
+required.
+
+Asset-free CI compiles the full patched pinned hw.cpp and exercises
+the exact transformed DMA write body against isolated hardware-call
+stubs. This does not establish that the previously reported Windows
+scratchy ticks were triggered by DMA restarts or that the change solves
+the steady-state AX misses. A real Windows race and transition test is
+still necessary.
