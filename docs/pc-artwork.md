@@ -1,0 +1,66 @@
+# PC controller artwork, first pass
+
+Selected Xbox/PS4 and fixed keyboard presets now use original procedural
+grayscale illustrations and button icons. They are drawn at the original
+128x128 and 32x32 texture resolutions to match Nitro's existing frontend.
+No downloaded artwork, original game files, or modified game archive is
+distributed. References supplied by the owner were used for physical
+controller layout only.
+
+The launcher sets NITRO_PC_ART=xbox|ps4|keyboard according to the explicit
+scheme. The keyboard overlay requires the fixed arrows/wasd preset and
+Nunchuk bridge. Custom bindings, original keyboard, generic gamepad,
+legacy automatic input and Wii modes keep original art. Art follows the
+startup selection, not SDL brand autodetection or individual player
+devices. Mixed controller multiplayer graphics remain unqualified.
+
+## Verified retail texture targets
+
+- FRONTEND/AptScreens/library/StateManager/StateManagerComponent.bin:
+  841472 bytes, SHA256
+  62b2fc090eb62acce78a5e4abe1c524b38d62635fdd67aae6b1868b0598a33c3.
+  Classic 0x5db9841c and Nunchuk 0x76cacdd9 are the shared device
+  illustrations. PC pads replace only Classic; keyboard replaces only
+  Nunchuk.
+- FRONTEND/AptScreens/library/WiiText.bin: 59776 bytes, SHA256
+  1a4bbb93e85e8d90d84a96b38e96ca0a81ca79ff86da81cf81ce9ab6f36c1c72.
+  Classic a,b,x,y glyphs receive uppercase Xbox or PlayStation symbols.
+  Fixed keyboard profiles receive Enter, Backspace, R and Tab keycaps
+  at the verified Remote A/B/minus/plus slots. Shared plus/minus glyphs
+  retain original appearance in PC pad mode. Other symbols are untouched.
+
+The archive chunk tables contain paired CI8 and CMPR textures. The
+first has an IA8 palette, tiled 8x4 indexed color. Alpha uses big-endian
+RGB565 CMPR endpoints and four 4x4 blocks per 8x8 tile. The replacement
+keeps sizes, offsets and metadata intact. Full size and FNV-1a fingerprints
+must match before activation. Both archives must pass or both overlays
+are discarded. The original extracted files are read-only.
+
+The new art replaces shared texture slots, not the underlying APT
+scripts or game actions. Some prompts and the original control-scheme
+names may remain Wii-specific. In particular Classic X is not a new
+separate game action; the existing PC Square/X alias still emits
+Classic B (nitro). Do not advertise complete dynamic prompt support.
+Custom key glyph generation, shoulder/trigger icons, a full action
+diagram with labels and correct per-player mixed device artwork are
+remaining work.
+
+## Validation
+
+Exact committed header Git blob 15db2968b0c6ef7edfa3e25a1386f288cb686618
+compiled using Clang C++17 -Wall -Wextra -Werror with ASan and UBSan.
+All three modes passed preparation against the actual owner-private
+retail files, partial reads, fingerprint rejection, Wii mode rejection
+and unchanged bytes outside the selected diagram slots. Independent
+Python decoding confirmed all three color/alpha outputs and unchanged
+bytes outside the four selected glyph slots. The preview is decoded
+texture data, not a game screenshot. No Windows link, APT rendering,
+sign-in, controls-screen or gameplay test was performed in this round.
+
+Rebuild the existing native executable (target wiiboot) after pulling.
+Choose Keyboard + mouse with arrows/wasd, Xbox or PS4 in Nitro Launcher.
+The stderr startup log should print 'nitro input: PC artwork (keyboard)'
+(or xbox/ps4). Verify player sign-in, menu buttons, Options/Controls and
+pause screen. Original Wii modes should retain original graphics. If
+any art is wrong, use Generic PC gamepad or the previous keyboard build
+for comparisons, or set NITRO_PC_ART=off when launching directly.
