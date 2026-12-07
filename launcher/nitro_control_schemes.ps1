@@ -52,7 +52,7 @@ function Get-NitroInputPlan([string]$scheme,[string]$profile) {
     }
     return $plan
 }
-function Get-NitroSchemeNote([string]$scheme) {
+function Get-NitroSchemeNote([string]$scheme,[string]$profile='original') {
     switch -CaseSensitive ($scheme) {
         'xbox' { return 'Xbox: left stick steer; RT/LT gas/brake; A accept/pickup; B back/nitro; X nitro; Y look back; Menu pause. Connect before Play. PC artwork is experimental; original assets are fallback.' }
         'ps4' { return 'PS4: left stick steer; R2/L2 gas/brake; Cross accept/pickup; Circle back/nitro; Square nitro; Triangle look back; Options pause. Connect before Play. PC artwork is experimental; original assets are fallback.' }
@@ -61,7 +61,15 @@ function Get-NitroSchemeNote([string]$scheme) {
         'wii_remote' { return 'Original Wii Remote emulation using keys.txt and the mouse. Physical Wiimote motion/IR is not implemented. Original Wii artwork remains.' }
         'wii_nunchuk' { return 'Virtual Wii Remote + Nunchuk: fixed arrow-key driving, X/Alt nitro, mouse pointer. Original Wii artwork/text. Not a physical motion-controller mode.' }
         'legacy_auto' { return 'Original upstream automatic input behavior, not automatic PC controller detection or live scheme switching.' }
-        'keyboard' { return 'Arrows/WASD: Space brake/drift; X/Alt nitro; E pickup; Q look back; R reset; Tab pause; Enter/click confirm; Backspace/right click back. Custom uses saved binds. F11 fullscreen; Esc host pause.' }
+        'keyboard' {
+            switch -CaseSensitive ($profile) {
+                'original' { return 'Original Wii Remote keyboard/mouse mapping from keys.txt. Edit key bindings to view it, or select Arrows/WASD for PC controls. F11 fullscreen; Esc host pause.' }
+                'arrows' { return 'Arrow keys drive; Space also brakes/drifts; X/Alt nitro; E pickup; Q look back; R reset; Tab pause. Enter/click confirm; Backspace/right click back; I/J/K/L menu D-pad. F11 fullscreen; Esc host pause.' }
+                'wasd' { return 'WASD drive; Space also brakes/drifts; X/Alt nitro; E pickup; Q look back; R reset; Tab pause. Enter/click confirm; Backspace/right click back; I/J/K/L menu D-pad. F11 fullscreen; Esc host pause.' }
+                'custom' { return 'Custom keyboard profile uses your saved bindings. Edit key bindings to view or change them. Original in-game prompts are retained. Enter/click confirm; Backspace/right click back. F11 fullscreen; Esc host pause.' }
+                default { throw "Invalid keyboard profile: $profile" }
+            }
+        }
         default { throw "Invalid control scheme: $scheme" }
     }
 }

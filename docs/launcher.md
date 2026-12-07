@@ -87,3 +87,14 @@ now documents the exact default launcher directory layout and optional
 `--audio-experiment` and `--windows-icon` arguments. Guard/buffer
 settings require the experimental audio preparation; the launcher does
 not patch an executable at launch. Existing owner builds are unchanged.
+
+The control description now follows the selected keyboard profile, including
+Original and Custom. The launcher explicitly sets NITRO_PC_NITRO_DIRECT
+from the Nunchuk plan and clears NITRO_PC_NITRO_GESTURE, so a prior
+research-terminal override cannot silently disable nitro or choose the
+alternate direction. Direct developer launches retain their existing
+behavior. DryRun prints the effective artwork and gesture switches and
+control description without touching the INI or starting the game.
+The scheme regression covers 32 plans, four profile descriptions and ten
+dry runs including deliberately stale environment settings.
+PowerShell execution is still required to validate these new tests.

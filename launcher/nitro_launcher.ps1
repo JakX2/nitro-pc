@@ -98,6 +98,9 @@ function Set-LaunchEnvironment($settings) {
     $env:NITRO_AUDIO_BUFFER_MS = $settings.audio_buffer
     $plan = Get-NitroInputPlan $settings.control_scheme $settings.keyboard_profile
     $env:NITRO_PC_NUNCHUK = $plan.nunchuk
+    # The launcher selects the normal tested gesture, regardless of research-shell overrides.
+    $env:NITRO_PC_NITRO_DIRECT = $plan.nunchuk
+    [Environment]::SetEnvironmentVariable('NITRO_PC_NITRO_GESTURE',$null,'Process')
     $env:NITRO_PC_GAMEPAD = $plan.pc_gamepad
     $env:NITRO_WII_CLASSIC = $plan.wii_classic
     [Environment]::SetEnvironmentVariable('NITRO_PC_PROMPTS',$null,'Process')
@@ -156,6 +159,8 @@ if ($DryRun) {
     Write-Output "NITRO_CP_FIRST=$env:NITRO_CP_FIRST WIIKIT_STRICT_DISC=$env:WIIKIT_STRICT_DISC NITRO_AID_GUARD=$env:NITRO_AID_GUARD NITRO_AUDIO_BUFFER_MS=$env:NITRO_AUDIO_BUFFER_MS"
     Write-Output "WIIKIT_AUDIODBG=$env:WIIKIT_AUDIODBG NITRO_QUEUE_DIAG=$env:NITRO_QUEUE_DIAG"
     Write-Output "control_scheme=$($values.control_scheme) NITRO_PC_GAMEPAD=$env:NITRO_PC_GAMEPAD NITRO_WII_CLASSIC=$env:NITRO_WII_CLASSIC NITRO_PC_NUNCHUK=$env:NITRO_PC_NUNCHUK NITRO_PC_PROMPTS=$env:NITRO_PC_PROMPTS"
+    Write-Output "NITRO_PC_ART=$env:NITRO_PC_ART NITRO_PC_NITRO_DIRECT=$env:NITRO_PC_NITRO_DIRECT NITRO_PC_NITRO_GESTURE=$env:NITRO_PC_NITRO_GESTURE"
+    Write-Output ('Controls: ' + (Get-NitroSchemeNote $values.control_scheme $values.keyboard_profile))
     exit 0
 }
 
@@ -292,12 +297,13 @@ $form.Controls.Add($graphicsPreset)
 $note = New-Object Windows.Forms.Label
 function Update-InputNote {
     $id = Get-NitroSchemeId ([string]$controls['control_scheme'].SelectedItem)
-    $note.Text = Get-NitroSchemeNote $id
+    $note.Text = Get-NitroSchemeNote $id ([string]$controls['keyboard_profile'].SelectedItem)
     $controls['keyboard_profile'].Enabled = ($id -ceq 'keyboard')
     if ($null -ne $edit) { $edit.Enabled = ($id -ceq 'keyboard') }
 }
 Update-InputNote
 $controls['control_scheme'].Add_SelectedIndexChanged({ Update-InputNote })
+$controls['keyboard_profile'].Add_SelectedIndexChanged({ Update-InputNote })
 $note.Location = New-Object Drawing.Point(18,469)
 $note.Size = New-Object Drawing.Size(480,96)
 $form.Controls.Add($note)

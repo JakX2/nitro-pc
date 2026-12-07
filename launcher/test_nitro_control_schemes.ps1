@@ -7,6 +7,8 @@ $root=Join-Path ([IO.Path]::GetTempPath()) ('nitro-schemes-'+[Guid]::NewGuid().T
 function Assert-Equal($actual,$expected,[string]$message) {
     if ($actual -cne $expected) { throw "$message expected '$expected', got '$actual'" }
 }
+$originalEnvironment=@{}
+foreach ($name in @('NITRO_PC_NITRO_DIRECT','NITRO_PC_NITRO_GESTURE','NITRO_PC_ART')) { $originalEnvironment[$name]=[Environment]::GetEnvironmentVariable($name,'Process') }
 try {
     foreach ($id in $script:nitroSchemes.Keys) {
         Assert-Equal (Get-NitroSchemeId $script:nitroSchemes[$id]) $id 'Label round trip'
@@ -31,7 +33,10 @@ try {
             Assert-Equal $plan.prompts $expectedPrompts "$id/$profile prompts"
         }
     }
-    function Test-DryRun([string]$ini,[string]$expectedId,[string]$expectedInput,[string]$expectedFlags) {
+    foreach ($case in @(@{profile='original'; note='keys.txt'}, @{profile='arrows'; note='Arrow keys drive'}, @{profile='wasd'; note='WASD drive'}, @{profile='custom'; note='saved bindings'})) {
+        if (-not (Get-NitroSchemeNote 'keyboard' $case.profile).Contains($case.note)) { throw "Wrong keyboard note: $($case.profile)" }
+    }
+    function Test-DryRun([string]$ini,[string]$expectedId,[string]$expectedInput,[string]$expectedFlags,[string]$art='off',[string]$direct='0',[string]$note='') {
         $path=Join-Path $root 'nitro_pc.ini'
         [IO.File]::WriteAllText($path,$ini,(New-Object Text.UTF8Encoding($false)))
         $output = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $launcher -Root $root -DryRun
@@ -40,14 +45,27 @@ try {
         if (-not $text.Contains("control_scheme=$expectedId ") -or -not $text.Contains("--input $expectedInput ") -or -not $text.Contains($expectedFlags)) {
             throw "Unexpected launch plan: $text"
         }
+        if (-not $text.Contains("NITRO_PC_ART=$art NITRO_PC_NITRO_DIRECT=$direct NITRO_PC_NITRO_GESTURE=")) { throw "Unexpected artwork or gesture mode: $text" }
+        if ($text.Contains('NITRO_PC_NITRO_GESTURE=up')) { throw 'Stale gesture override survived' }
+        if ($note -and -not $text.Contains("Controls: $note")) { throw "Wrong control description: $text" }
         Assert-Equal ([IO.File]::ReadAllText($path)) $ini 'DryRun must not rewrite INI'
     }
+    # Simulate stale diagnostic overrides inherited from a development terminal.
+    $env:NITRO_PC_NITRO_DIRECT='0'
+    $env:NITRO_PC_NITRO_GESTURE='up'
+    $env:NITRO_PC_ART='ps4'
     Test-DryRun "input = pad" 'pc_auto' 'pad' 'NITRO_PC_GAMEPAD=1 NITRO_WII_CLASSIC=0 NITRO_PC_NUNCHUK=0'
     Test-DryRun "input = auto" 'legacy_auto' 'auto' 'NITRO_PC_GAMEPAD=0 NITRO_WII_CLASSIC=0 NITRO_PC_NUNCHUK=0'
     Test-DryRun "input = keyboard" 'keyboard' 'keyboard' 'NITRO_PC_GAMEPAD=0 NITRO_WII_CLASSIC=0 NITRO_PC_NUNCHUK=0'
-    Test-DryRun ("input = pad"+[Environment]::NewLine+"control_scheme = ps4") 'ps4' 'pad' 'NITRO_PC_GAMEPAD=1 NITRO_WII_CLASSIC=0 NITRO_PC_NUNCHUK=0'
+    Test-DryRun ("input = pad"+[Environment]::NewLine+"control_scheme = ps4") 'ps4' 'pad' 'NITRO_PC_GAMEPAD=1 NITRO_WII_CLASSIC=0 NITRO_PC_NUNCHUK=0' 'ps4'
     Test-DryRun ("control_scheme = wii_classic"+[Environment]::NewLine+"input = pad") 'wii_classic' 'pad' 'NITRO_PC_GAMEPAD=0 NITRO_WII_CLASSIC=1 NITRO_PC_NUNCHUK=0'
-    Test-DryRun ("control_scheme = keyboard"+[Environment]::NewLine+"keyboard_profile = wasd") 'keyboard' 'keyboard' 'NITRO_PC_GAMEPAD=0 NITRO_WII_CLASSIC=0 NITRO_PC_NUNCHUK=1 NITRO_PC_PROMPTS=wasd'
-    Test-DryRun "control_scheme = wii_nunchuk" 'wii_nunchuk' 'keyboard' 'NITRO_PC_GAMEPAD=0 NITRO_WII_CLASSIC=0 NITRO_PC_NUNCHUK=1 NITRO_PC_PROMPTS='
-    Write-Host 'NITRO_SCHEMES_TEST passed all 32 input plans, seven launcher dry runs and legacy migration'
-} finally { Remove-Item -LiteralPath $root -Recurse -Force }
+    Test-DryRun ("control_scheme = keyboard"+[Environment]::NewLine+"keyboard_profile = wasd") 'keyboard' 'keyboard' 'NITRO_PC_GAMEPAD=0 NITRO_WII_CLASSIC=0 NITRO_PC_NUNCHUK=1 NITRO_PC_PROMPTS=wasd' 'keyboard' '1' 'WASD drive'
+    Test-DryRun "control_scheme = wii_nunchuk" 'wii_nunchuk' 'keyboard' 'NITRO_PC_GAMEPAD=0 NITRO_WII_CLASSIC=0 NITRO_PC_NUNCHUK=1 NITRO_PC_PROMPTS=' 'off' '1'
+    Test-DryRun "control_scheme = xbox" 'xbox' 'pad' 'NITRO_PC_GAMEPAD=1 NITRO_WII_CLASSIC=0 NITRO_PC_NUNCHUK=0' 'xbox'
+    Test-DryRun ("control_scheme = keyboard"+[Environment]::NewLine+"keyboard_profile = arrows") 'keyboard' 'keyboard' 'NITRO_PC_GAMEPAD=0 NITRO_WII_CLASSIC=0 NITRO_PC_NUNCHUK=1 NITRO_PC_PROMPTS=arrows' 'keyboard' '1' 'Arrow keys drive'
+    Test-DryRun ("control_scheme = keyboard"+[Environment]::NewLine+"keyboard_profile = custom") 'keyboard' 'keyboard' 'NITRO_PC_GAMEPAD=0 NITRO_WII_CLASSIC=0 NITRO_PC_NUNCHUK=1 NITRO_PC_PROMPTS=' 'off' '1' 'Custom keyboard profile'
+    Write-Host 'NITRO_SCHEMES_TEST passed all 32 input plans, four keyboard notes, ten launcher dry runs and legacy migration'
+} finally {
+    foreach ($name in @('NITRO_PC_NITRO_DIRECT','NITRO_PC_NITRO_GESTURE','NITRO_PC_ART')) { [Environment]::SetEnvironmentVariable($name,$originalEnvironment[$name],'Process') }
+    Remove-Item -LiteralPath $root -Recurse -Force
+}
