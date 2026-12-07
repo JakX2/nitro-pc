@@ -59,6 +59,21 @@ def prepare(volume, limit, expected_hash=RETAIL_HASH):
     system = {'boot.bin': boot, 'bi2.bin': exact(volume, 0x440, 0x2000, limit),
               'main.dol': dol, 'fst.bin': fst,
               'apploader.img': exact(volume, 0x2440, app_size, limit)}
+    # WiiKit ios_init requires the original DATA partition ticket and TMD.
+    # boot_disc also reads the TMD and optional disc region.
+    ticket, tmd = volume.ticket, volume.tmd
+    if len(ticket) != 0x2a4 or not 0x1e4 <= len(tmd) <= LIMIT:
+        raise ValueError('Missing or truncated Wii partition ticket/TMD')
+    system = {'sys/' + name: data for name, data in system.items()}
+    system.update({'ticket.bin': ticket, 'tmd.bin': tmd})
+    if getattr(volume, 'disc', None) is not None:
+        volume.disc.seek(0)
+        header = volume.disc.read(0x100)
+        volume.disc.seek(0x4e000)
+        region = volume.disc.read(0x20)
+        if len(header) != 0x100 or len(region) != 0x20:
+            raise ValueError('Truncated disc header/region')
+        system.update({'disc/header.bin': header, 'disc/region.bin': region})
     files = []
     seen = set()
     for rel, offset, size in inventory(fst):
@@ -87,9 +102,11 @@ def extract_volume(volume, limit, destination, progress, expected_hash=RETAIL_HA
     destination.mkdir()
     try:
         done = 0
-        (destination / 'sys').mkdir()
         for name, data in system.items():
-            (destination / 'sys' / name).write_bytes(data)
+            path = destination / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with path.open('xb') as out:
+                out.write(data)
             done += len(data)
         previous = -1
         for rel, offset, size in files:

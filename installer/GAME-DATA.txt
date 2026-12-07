@@ -5,7 +5,7 @@ No original Wii disc files are included in this installer.
 Supply your own North American retail Nitro Wii disc (R7XE69).
 After installation choose Import your own game data, or double-click
 nitro.exe. Select an RVZ, ISO, WBFS or WIA image, or select an already
-extracted folder containing sys and files.
+extracted folder containing sys, files, ticket.bin and tmd.bin.
 
 The included standalone extractor reads your disc image locally.
 The wizard checks the supported retail revision and file inventory,
@@ -16,6 +16,8 @@ Manual alternative:
     Nitro PC/
         nitro.exe
         game-data/
+            ticket.bin
+            tmd.bin
             sys/
                 main.dol
                 fst.bin

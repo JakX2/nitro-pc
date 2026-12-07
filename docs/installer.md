@@ -82,7 +82,7 @@ the Import game data button.
 
 The standalone extractor reads the supplied image locally using the
 pinned WiiKit reader. It checks the disc ID, DOL hash, FST bounds, file
-paths and declared sizes before extracting only the five system files
+paths and declared sizes before extracting only the five system files, Wii partition ticket/TMD, disc header/region
 and FST file tree. The C# importer validates the resulting tree and
 atomically publishes it after success. Both paths show progress and
 refuse to overwrite nonempty game-data. No original image is modified,
@@ -140,3 +140,26 @@ package metadata and CPython. Review licenses for all distributed code
 and native libraries before publishing. The precompiled game executable
 and symbol table remain game-derived; the installer does not perform
 local native recompilation.
+
+## Repair an installation made by the first disc-image importer
+
+The initial importer omitted root ticket.bin and tmd.bin, which WiiKit
+ios_init requires (ticket exactly 0x2a4 bytes; TMD at least 0x1e4).
+The corrected extractor and folder importer preserve these files, and
+the launcher rejects incomplete data before starting the game.
+
+If the previously imported game is otherwise complete, close Nitro and
+copy ticket.bin and tmd.bin from your own known-working extraction of
+the **same retail disc** into the installed game-data root (not sys/).
+For example, in the owner's CLANG64 environment:
+
+    cp -n "/c/Nitro/nitro unpacked/ticket.bin" "/c/Nitro/nitro unpacked/tmd.bin" "/c/Users/Dav/Desktop/Nitro PC/game-data/"
+
+Use your actual installation/source paths. Optional disc/header.bin and
+disc/region.bin may be copied from that same extraction if present.
+Do not download metadata or overwrite a different game's files.
+The existing installer will not reimport a nonempty directory. To
+reimport instead, rename game-data to a backup, rebuild the extractor
+into a new output directory and build a new installer with --extractor
+pointing to the new helper. This fix does not require recompiling Nitro.
+No original disc metadata is included in the installer payload.

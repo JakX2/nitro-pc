@@ -169,7 +169,7 @@ function Start-Nitro($settings) {
         # The modal importer is invoked only on Play, never in DryRun.
         if (-not (Confirm-NitroGameData $form $disc)) {return $null}
     }
-    foreach ($path in @($exe,$symbols,(Join-Path $disc 'sys\main.dol'),(Join-Path $disc 'sys\fst.bin'),(Join-Path $disc 'sys\boot.bin'),(Join-Path $disc 'sys\bi2.bin'),(Join-Path $disc 'sys\apploader.img'))) {
+    foreach ($path in @($exe,$symbols,(Join-Path $disc 'sys\main.dol'),(Join-Path $disc 'sys\fst.bin'),(Join-Path $disc 'sys\boot.bin'),(Join-Path $disc 'sys\bi2.bin'),(Join-Path $disc 'sys\apploader.img'),(Join-Path $disc 'ticket.bin'),(Join-Path $disc 'tmd.bin'))) {
         if (-not [IO.File]::Exists($path)) { throw "Missing required file: $path" }
     }
     if (-not [IO.Directory]::Exists((Join-Path $disc 'files'))) { throw 'Missing extracted files directory' }

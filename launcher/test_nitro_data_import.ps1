@@ -23,6 +23,8 @@ try {
         [IO.File]::WriteAllText((Join-Path $source "sys\$name"),'fixture')
     }
     [IO.File]::WriteAllText((Join-Path $source 'sys\boot.bin'),'R7XE69')
+    [IO.File]::WriteAllBytes((Join-Path $source 'ticket.bin'),[byte[]]::new(0x2a4))
+    [IO.File]::WriteAllBytes((Join-Path $source 'tmd.bin'),[byte[]]::new(0x1e4))
     [IO.File]::WriteAllBytes((Join-Path $source 'files\cars\a.bin'),[byte[]](1,2,3))
     [IO.File]::WriteAllBytes((Join-Path $source 'files\empty.bin'),[byte[]]@())
     [IO.File]::WriteAllText((Join-Path $source 'files\private.bin'),'not in FST')
@@ -31,14 +33,18 @@ try {
     $fstPath=Join-Path $source 'sys\fst.bin'
     [IO.File]::WriteAllBytes($fstPath,$fst)
     $hash=(Get-FileHash -LiteralPath (Join-Path $source 'sys\main.dol')).Hash
-    if([NitroDataImport]::ValidateForTest($source,$hash) -ne 7){throw 'Wrong file count'}
+    if([NitroDataImport]::ValidateForTest($source,$hash) -ne 9){throw 'Wrong file count'}
     Assert-Fails { [NitroDataImport]::Validate($source) } 'Synthetic disc accepted as retail'
-    if([NitroDataImport]::Import($source,$dest,$hash,$null) -ne 7){throw 'Import failed'}
-    if([NitroDataImport]::ValidateForTest($dest,$hash) -ne 7){throw 'Imported files invalid'}
+    if([NitroDataImport]::Import($source,$dest,$hash,$null) -ne 9){throw 'Import failed'}
+    if([NitroDataImport]::ValidateForTest($dest,$hash) -ne 9){throw 'Imported files invalid'}
+    if((Get-Item (Join-Path $dest 'ticket.bin')).Length -ne 0x2a4 -or (Get-Item (Join-Path $dest 'tmd.bin')).Length -ne 0x1e4){throw 'Missing IOS metadata'}
     if(Test-Path (Join-Path $dest 'files\private.bin')){throw 'Unlisted file copied'}
     if(-not (Test-Path (Join-Path $source 'files\private.bin'))){throw 'Source changed'}
     Assert-Fails {[NitroDataImport]::Import($source,$dest,$hash,$null)} 'Overwrote existing game-data'
     $badDest=Join-Path $root 'Rejected\game-data'
+    Remove-Item -LiteralPath (Join-Path $source 'tmd.bin')
+    Assert-Fails {[NitroDataImport]::Import($source,$badDest,$hash,$null)} 'Missing TMD accepted'
+    [IO.File]::WriteAllBytes((Join-Path $source 'tmd.bin'),[byte[]]::new(0x1e4))
     [IO.File]::WriteAllBytes((Join-Path $source 'files\cars\a.bin'),[byte[]](1,2))
     Assert-Fails {[NitroDataImport]::Import($source,$badDest,$hash,$null)} 'Wrong file size accepted'
     if(Test-Path $badDest){throw 'Partial destination published'}

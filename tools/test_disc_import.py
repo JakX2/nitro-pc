@@ -9,6 +9,8 @@ from disc_import import extract_volume, prepare, safe_relative
 
 class Volume:
     def __init__(self):
+        self.ticket = bytes(0x2a4)
+        self.tmd = bytes(0x1e4)
         self.data = bytearray(0x10000)
         self.data[:6] = b'R7XE69'
         self.dol = 0x3000
@@ -42,6 +44,8 @@ class DiscImportTests(unittest.TestCase):
             progress = []
             extract_volume(v, len(v.data), dst, lambda p, f: progress.append(p), v.hash)
             self.assertEqual((dst/'files/car.bin').read_bytes(), b'abc')
+            self.assertEqual((dst/'ticket.bin').read_bytes(), v.ticket)
+            self.assertEqual((dst/'tmd.bin').read_bytes(), v.tmd)
             self.assertEqual(hashlib.sha256((dst/'sys/main.dol').read_bytes()).hexdigest(), v.hash)
             self.assertEqual(progress[-1], 100)
             with self.assertRaisesRegex(ValueError, 'already exists'):
@@ -57,6 +61,15 @@ class DiscImportTests(unittest.TestCase):
         for name in ('..', 'CON', 'bad?.bin', 'trailing.'):
             with self.assertRaisesRegex(ValueError, 'Unsafe'):
                 safe_relative(Path(name))
+
+    def test_missing_partition_metadata(self):
+        v = Volume()
+        v.tmd = b''
+        with tempfile.TemporaryDirectory() as tmp:
+            dst = Path(tmp)/'data'
+            with self.assertRaisesRegex(ValueError, 'ticket/TMD'):
+                extract_volume(v, len(v.data), dst, lambda *_: None, v.hash)
+            self.assertFalse(dst.exists())
 
     def test_short_read_does_not_publish(self):
         v = Volume()

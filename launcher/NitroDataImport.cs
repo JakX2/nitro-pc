@@ -74,6 +74,20 @@ public static class NitroDataImport {
             Check(size>0,"Empty system file: "+name);
             items.Add(new Item(rel,size));
         }
+        // Match WiiKit ios_init's required root metadata, not just FST assets.
+        foreach(string name in new[]{"ticket.bin","tmd.bin"}) {
+            long size=new FileInfo(SafeFile(root,name)).Length;
+            Check((name=="ticket.bin"?size==0x2a4:size>=0x1e4&&size<=32*1024*1024),
+                "Missing or truncated Wii partition metadata: "+name);
+            items.Add(new Item(name,size));
+        }
+        foreach(string name in new[]{"disc\\header.bin","disc\\region.bin"}) {
+            if(File.Exists(Path.Combine(root,name))) {
+                long size=new FileInfo(SafeFile(root,name)).Length;
+                Check(size==(name.EndsWith("header.bin")?0x100:0x20),"Invalid disc metadata: "+name);
+                items.Add(new Item(name,size));
+            }
+        }
         using(var input=File.OpenRead(SafeFile(root,"sys\\main.dol")))
         using(var sha=SHA256.Create()) {
             string h=BitConverter.ToString(sha.ComputeHash(input)).Replace("-","");
