@@ -50,14 +50,14 @@ with a mismatching keys file.
 | --- | --- | --- |
 | Accelerate | Up | W |
 | Brake/reverse/drift | Down or Space | S or Space |
-| Steer | Left/Right | A/D or Left/Right |
+| Steer | Left/Right | A/D |
 | Nitro | Left Alt, Right Alt, X | same |
 | Pickup / drag shift up | E | same |
 | Look back / drag shift down | Q | same |
 | Reset car | R | same |
 | Game pause | Tab | same |
 | Menu accept/back | Enter/Backspace or left/right mouse | same |
-| D-pad navigation | I/J/K/L | same |
+| D-pad navigation | W/A/S/D | Arrow keys |
 
 Escape remains WiiKit's host pause dialog, F11 / Alt+Enter fullscreen.
 The original Remote 1/2 are also retained. Mouse click may have racing
@@ -135,3 +135,18 @@ is removed on exit. Keyboard layouts that generate synthetic modifier
 events (e.g. AltGr) can require manual entry. Automated tests compile
 the helper and check every supported non-mouse SDL name plus alias
 preservation. Interactive Windows capture has not been tested here.
+
+## Fixed keyboard menu selection update
+
+Arrows now uses W/A/S/D for the virtual D-pad; WASD uses arrow keys
+for the virtual D-pad. In the WASD preset the previous arrow aliases
+for steering and unused vertical analog stick have been removed to
+avoid duplicate bindings and accidental concurrent virtual inputs.
+Primary driving controls, Space brake/drift, Enter/Backspace and
+mouse menu aliases, reset, pause and nitro are unchanged. Existing
+custom files are not migrated or rewritten. A newly saved custom
+profile starts with the selected preset's navigation keys; users can
+edit those independently. The known shared DPAD glyph recognizes
+WASD, arrows and legacy IJKL custom navigation; any other layout
+keeps the original directional glyph. No context-sensitive switching
+is attempted. In-game selection and racing still require owner testing.

@@ -83,8 +83,10 @@ try {
     Test-DryRun "control_scheme = xbox" 'xbox' 'pad' 'NITRO_PC_GAMEPAD=1 NITRO_WII_CLASSIC=0 NITRO_PC_NUNCHUK=0' 'xbox'
     Test-DryRun ("control_scheme = keyboard"+[Environment]::NewLine+"keyboard_profile = arrows") 'keyboard' 'keyboard' 'NITRO_PC_GAMEPAD=0 NITRO_WII_CLASSIC=0 NITRO_PC_NUNCHUK=1 NITRO_PC_PROMPTS=arrows' 'keyboard' '1' 'Arrow keys drive'
     Test-DryRun ("control_scheme = keyboard"+[Environment]::NewLine+"keyboard_profile = custom") 'keyboard' 'keyboard' 'NITRO_PC_GAMEPAD=0 NITRO_WII_CLASSIC=0 NITRO_PC_NUNCHUK=1 NITRO_PC_PROMPTS=' 'off' '1' 'Custom keyboard profile'
+    if (-not (Get-NitroSchemeNote 'keyboard' 'arrows').Contains('WASD menu selection')) { throw 'Incorrect Arrows menu note' }
+    if (-not (Get-NitroSchemeNote 'keyboard' 'wasd').Contains('arrow keys menu selection')) { throw 'Incorrect WASD menu note' }
     $arrow=Join-Path $PSScriptRoot 'nitro_keys_arrows.txt'
-    $custom=Read-NitroBindings $arrow
+    $custom=Read-NitroBindings (Join-Path $PSScriptRoot 'nitro_keys_wasd.txt')
     $custom['A']='Return, Mouse Left, W'
     $custom['B']='Backspace, Mouse Right, S'
     $custom['Shake']='Left Shift, X'

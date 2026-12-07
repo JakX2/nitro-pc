@@ -56,11 +56,10 @@ foreach(_name IN ITEMS hw.cpp disc.cpp video.cpp audio.cpp)
         const bool diagram_ok = nitro_pc_art::prepare_diagrams(diagram, slurp(diagram), art_mode);
         bool glyph_ok = nitro_pc_art::prepare_glyphs(glyph, slurp(glyph), art_mode);
         nitro_pc_art::CustomArt custom;
-        const bool fixed_navigation = art_mode == "keyboard" ||
-            (art_mode == "custom" && nitro_pc_art::custom_art(custom) && custom.navigation);
-        if (glyph_ok && fixed_navigation) {
-            glyph_ok = nitro_pc_art::encode(nitro_pc_art::glyphs.bytes,0x2d80,0x6580,nitro_pc_global::navigation());
-        }
+        unsigned nav = 0;
+        if (art_mode == "keyboard") nav = nitro_pc_global::wasd_profile() ? 3 : 2;
+        else if (art_mode == "custom" && nitro_pc_art::custom_art(custom)) nav = custom.navigation;
+        if (glyph_ok) glyph_ok = nitro_pc_global::patch_navigation(nitro_pc_art::glyphs.bytes,nav);
         const std::string global = root + "/files/GLOBAL/GLOBALB.BUN";
         if (nitro_pc_global::prepare_disc(global, slurp(global), art_mode))
             rt_log("nitro input: GLOBALB controls artwork (%s, disc)", art_mode.c_str());

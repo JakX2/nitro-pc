@@ -169,7 +169,7 @@ inline bool encode(std::vector<uint8_t>& b,size_t palette,size_t color,const Can
 // Primary keycaps for the launcher-validated custom keyboard map.
 struct CustomArt {
     std::array<std::string,7> labels{};
-    bool navigation = false;
+    unsigned navigation = 0; // 0=original, 1=IJKL, 2=WASD, 3=arrows
 };
 inline std::string compact_key(const std::string& key) {
     if(key.size()==1 && ((key[0]>='A'&&key[0]<='Z')||(key[0]>='0'&&key[0]<='9')))return key;
@@ -200,8 +200,8 @@ inline bool parse_custom(const char* raw, CustomArt& result) {
         start=end+1;
     }
     const auto flag=s.substr(start);
-    if(flag!="0"&&flag!="1")return false;
-    parsed.navigation=flag=="1";
+    if(flag.size()!=1||flag[0]<'0'||flag[0]>'3')return false;
+    parsed.navigation=unsigned(flag[0]-'0');
     result=std::move(parsed);return true;
 }
 inline bool custom_art(CustomArt& result) {

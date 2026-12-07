@@ -64,12 +64,28 @@ inline Canvas trigger(char side,bool ps) {
     Canvas c(32,32); c.rect(1,6,30,20,5,240);
     text(c,side,9,16,2,20); text(c,ps?'2':'T',22,16,2,20); return c;
 }
-inline Canvas navigation() {
+inline Canvas navigation(unsigned layout=1) {
     Canvas c(32,32);
-    const char keys[4]={'I','J','K','L'};
+    const char* keys=layout==2?"WASD":"IJKL";
     const int xs[4]={16,6,16,26},ys[4]={9,21,21,21};
-    for(unsigned i=0;i<4;++i){c.rect(xs[i]-5,ys[i]-5,10,10,1,240);text(c,keys[i],xs[i],ys[i],1,20);}
+    const int dx[4]={0,-1,0,1},dy[4]={-1,0,1,0};
+    for(unsigned i=0;i<4;++i){
+        const int x=xs[i],y=ys[i];
+        c.rect(x-5,y-5,10,10,1,240);
+        if(layout==3) {
+            const int ax=x+3*dx[i],ay=y+3*dy[i];
+            c.line(ax,ay,x-3*dx[i],y-3*dy[i],1,20);
+            c.line(ax,ay,x+3*dy[i],y-3*dx[i],1,20);
+            c.line(ax,ay,x-3*dy[i],y+3*dx[i],1,20);
+        } else text(c,keys[i],x,y,1,20);
+    }
     return c;
+}
+// Same verified WiiText DPAD slot for every supported navigation layout.
+inline bool patch_navigation(std::vector<uint8_t>& bytes,unsigned layout) {
+    if(layout==0)return true;
+    if(layout>3)return false;
+    return nitro_pc_art::encode(bytes,0x2d80,0x6580,navigation(layout));
 }
 inline uint64_t fingerprint(const uint8_t* data,size_t n) {
     uint64_t h=UINT64_C(14695981039346656037);

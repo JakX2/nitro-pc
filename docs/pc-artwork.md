@@ -186,3 +186,15 @@ six known WiiText slots against separately encoded expected bytes,
 including untouched areas, and verify that the stick indicator only
 changes pixels within its bounding box. Full private archive and Windows
 visual testing are still needed.
+
+## Fixed keyboard navigation glyph update
+
+The fixed Arrows profile now renders a W/A/S/D navigation cluster;
+the fixed WASD profile renders up/left/down/right arrows in the
+same verified WiiText DPAD slot. Custom artwork's final serialized
+field is now a layout selector: 0 original, 1 IJKL (legacy), 2 WASD,
+3 arrows. Other custom arrangements retain the original directional
+glyph. Saved custom key files are untouched; there are no new texture
+offsets. The asset-free regression checks distinct encoded clusters,
+visible labels, and unchanged bytes outside the known slot. The
+actual Windows menu appearance remains to be verified.

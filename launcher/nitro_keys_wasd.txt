@@ -1,14 +1,14 @@
 # Nitro PC keyboard preset (virtual Wii Remote + Nunchuk).
 # Mouse pointer and accept/back remain available. Tab pauses the game.
-# I/J/K/L are the original D-pad; Escape is the host pause dialog.
+# Arrow keys navigate menus via D-pad; Escape is the host pause dialog.
 # Z and C are pickup / look-back in races, shift controls in drag races.
 [Wii Remote]
 A = W, Return, Keypad Enter, Mouse Left
 B = S, Space, Backspace, Mouse Right
-Up = I
-Down = K
-Left = J
-Right = L
+Up = Up
+Down = Down
+Left = Left
+Right = Right
 Plus = Tab
 Minus = R
 1 = 1
@@ -16,7 +16,7 @@ Minus = R
 Shake = Left Alt, Right Alt, X
 C = Q
 Z = E
-Stick Left = A, Left
-Stick Right = D, Right
-Stick Up = Up
-Stick Down = Down
+Stick Left = A
+Stick Right = D
+Stick Up = 
+Stick Down = 

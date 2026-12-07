@@ -156,8 +156,8 @@ function Start-Nitro($settings) {
         [void]@(ConvertTo-NitroCustomKeys $map ([IO.File]::ReadAllLines($profileArrows)))
         # Fixed presets must match their prompt text. A user-edited preset belongs in custom.
         $expected = @{
-            arrows='4d4dda9f6034787f0a01fa2e8e09f76c0ce2205ec62d998cb2dac66516e0fd04'
-            wasd='e845cd3ad3f0a63aff61795019752431c847b4ed2c01000f2a0c047e4f6dee92'
+            arrows='f59133c87b0d8fb591886afd95b92e321681e01fd0ab62927ab48327be7f2b1f'
+            wasd='b5af3a75fe3f577ae9d300857199c96a6d445bea5d43c999fd17fc8e169862a3'
         }
         if ($expected.ContainsKey($plan.profile)) {
             $normalized = [IO.File]::ReadAllText($path).Replace("`r`n","`n")

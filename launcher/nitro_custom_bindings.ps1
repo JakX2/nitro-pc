@@ -112,12 +112,17 @@ function Get-NitroCustomArtwork($map,[string[]]$template) {
         }
         $keys += $(if ($names.Count) {$names[0]} else {'-'})
     }
-    $nav=$true
-    foreach ($pair in @(@{action='Up';key='I'},@{action='Left';key='J'},@{action='Down';key='K'},@{action='Right';key='L'})) {
-        $first=([string]$map[$pair.action]).Split(',')[0].Trim()
-        if ($first -cne $pair.key) { $nav=$false }
-    }
-    $keys += $(if ($nav) {'1'} else {'0'})
+    # Match the four primary navigation keys. Keep the legacy IJKL
+    # encoding for saved custom profiles; new presets use 2 or 3.
+    $nav=(@(foreach ($action in @('Up','Left','Down','Right')) {
+        ([string]$map[$action]).Split(',')[0].Trim()
+    }) -join '|')
+    $keys += $(switch -CaseSensitive ($nav) {
+        'I|J|K|L' {'1'}
+        'W|A|S|D' {'2'}
+        'Up|Left|Down|Right' {'3'}
+        default {'0'}
+    })
     return ($keys -join '|')
 }
 function Save-NitroCustomKeys([string]$path,$map,[string]$templatePath) {

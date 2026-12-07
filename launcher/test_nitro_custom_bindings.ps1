@@ -15,6 +15,25 @@ try {
             if ($map[$key] -cne $result[$key]) { throw "Round-trip mismatch: $key" }
         }
     }
+    $a=Read-NitroBindings $arrow
+    $w=Read-NitroBindings $wasd
+    foreach($case in @(
+        @{map=$a;up='W';down='S';left='A';right='D';steerLeft='Left';steerRight='Right';gas='Up';brake='Down';nav='2'},
+        @{map=$w;up='Up';down='Down';left='Left';right='Right';steerLeft='A';steerRight='D';gas='W';brake='S';nav='3'}
+    )) {
+        $m=$case.map
+        if($m['Up'] -cne $case.up -or $m['Down'] -cne $case.down -or $m['Left'] -cne $case.left -or $m['Right'] -cne $case.right -or
+           $m['Stick Left'] -cne $case.steerLeft -or $m['Stick Right'] -cne $case.steerRight -or
+           $m['A'].Split(',')[0].Trim() -cne $case.gas -or $m['B'].Split(',')[0].Trim() -cne $case.brake -or
+           $m['Stick Up'] -or $m['Stick Down']) {throw 'Driving and navigation presets mismatch'}
+        $payload=Get-NitroCustomArtwork $m ([IO.File]::ReadAllLines($arrow))
+        if(-not $payload.EndsWith("|$($case.nav)")) {throw 'Preset navigation glyph mismatch'}
+    }
+    # Preserve the old saved custom mapping and its IJKL artwork.
+    $legacy=Read-NitroBindings $arrow
+    $legacy['Up']='I';$legacy['Down']='K';$legacy['Left']='J';$legacy['Right']='L'
+    Save-NitroCustomKeys $path $legacy $arrow
+    if(-not (Get-NitroCustomArtwork (Read-NitroBindings $path) ([IO.File]::ReadAllLines($arrow))).EndsWith('|1')) {throw 'Legacy custom navigation lost'}
     $map=Read-NitroBindings $arrow
     $map['Shake']='Left Shift, X'
     Save-NitroCustomKeys $path $map $arrow
