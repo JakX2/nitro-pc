@@ -17,3 +17,8 @@
 /generated/
 /extract/
 __pycache__/
+
+# Local-only packaging outputs
+/installer-payload/
+/installer-output/
+/installer/Output/

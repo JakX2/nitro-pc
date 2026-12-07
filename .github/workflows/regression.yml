@@ -24,6 +24,7 @@ jobs:
       - run: python -m unittest discover -s tools -p test_build_native.py -v
       - run: python -m unittest discover -s tools -p test_stage_assets.py -v
       - run: python -m unittest discover -s tools -p test_stage_windows_runtime.py -v
+      - run: python -m unittest discover -s tools -p test_build_installer.py -v
       - run: python -m unittest discover -s tools -p test_audio_log_summary.py -v
       - uses: actions/checkout@v4
         with:
@@ -61,6 +62,8 @@ jobs:
           cmake --build "$env:RUNNER_TEMP/nitro-direct" --config Debug
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           ctest --test-dir "$env:RUNNER_TEMP/nitro-direct" -C Debug --output-on-failure
+      - name: Compile and exercise synthetic installer
+        run: .\installer\test_installer.ps1
   runtime:
     runs-on: ubuntu-22.04
     timeout-minutes: 15

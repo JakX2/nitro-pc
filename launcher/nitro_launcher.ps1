@@ -50,6 +50,8 @@ $defaults = [ordered]@{
     frames_ahead='256'; control_scheme='keyboard'; keyboard_profile='original'; audio='on'; aid_guard='on'
     audio_buffer='20'; diagnostics='off'
 }
+# First-run portable installations use the tested PC arrow preset.
+if ($portable) { $defaults.keyboard_profile='arrows' }
 $allowed = @{
     window=@('854x480','1280x720','1600x900','1920x1080','2560x1440','3840x2160')
     fullscreen=@('off','on'); scale=@('1','2','3','4'); aspect=@('console','16:9','4:3')

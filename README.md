@@ -7,7 +7,7 @@ Experimental native Windows x64 port of the retail Wii edition using WiiKit stat
 - Native retail translation: 35,135 entries and 31 SDK hooks in the baseline, with a successful Linux x86-64 build.
 - Windows frontend, gameplay and audio reported working by the owner. Earlier builds had occasional audio ticks; no further audio tuning is planned without a reproduced issue.
 - Windows launcher, resolution/internal scale, fullscreen, audio and input configuration.
-- Fixed Arrows/WASD and Xbox/PS4 profiles; custom keyboard and controller mappings with physical press-to-bind; automatic startup detection. Experimental mixed keyboard/controller and all-controller local multiplayer profiles with independent controller mappings per guest slot. These have asset-free regression coverage; physical controller races and split-screen gameplay remain unverified.
+- Fixed Arrows/WASD and Xbox/PS4 profiles; custom keyboard and controller mappings with physical press-to-bind; automatic startup detection. Experimental mixed keyboard/controller and all-controller local multiplayer profiles with independent controller mappings per guest slot. These have asset-free regression coverage; keyboard and DualShock 4 single-player races have been owner-tested; split-screen remains unverified.
 - PC startup warning suppression and HOME filtering; optional original behavior in direct developer launches.
 - Procedural replacement controller illustrations and button glyphs for fixed and custom profiles, plus selected English prompts. The earlier GLOBALB implementation passed isolated private-archive validation for raw and JDLZ routes; later artwork changes require Windows visual testing. Multiplayer retains original shared artwork.
 
@@ -26,6 +26,10 @@ python tools/build_native.py --disc "C:/Nitro/nitro unpacked" --wiikit C:/Nitro/
 This command is a documented layout, not a newly verified end-to-end Windows build. Do not overwrite an existing working build; see the incremental rebuild instructions in the linked docs. Add `--windows-icon C:/Nitro/nfsnitro.ico` only if you have the local icon. Omit `--audio-experiment` for the unmodified audio baseline; launcher guard/buffer controls will not affect that baseline.
 
 Run `Nitro Launcher.cmd` from the repository after building. See [launcher](docs/launcher.md), [keyboard controls](docs/pc-input.md), [gamepad controls](docs/pc-gamepad.md), [PC artwork](docs/pc-artwork.md) and [startup behavior](docs/pc-startup-home.md). For audio diagnostics see [Windows audio timing](docs/day1-windows-audio.md).
+
+## Windows installer (owner-local preview)
+
+Direct `nitro.exe` startup with staged DLLs has been confirmed by the owner. See [installer preparation](docs/installer.md) to create a private Windows installer from your own extracted retail data and working native build. No installer binaries or retail game files are published here.
 
 ## Release readiness
 
