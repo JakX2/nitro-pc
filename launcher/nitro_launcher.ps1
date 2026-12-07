@@ -92,6 +92,8 @@ function Get-LaunchArguments($settings) {
 function Set-LaunchEnvironment($settings) {
     $env:NITRO_CP_FIRST = '1'
     $env:WIIKIT_STRICT_DISC = '1'
+    $env:NITRO_SKIP_WII_STARTUP = '1'
+    $env:NITRO_WII_HOME_MENU = '0'
     $env:NITRO_AID_GUARD = if ($settings.aid_guard -ceq 'on') { '1' } else { '0' }
     $env:NITRO_AUDIO_BUFFER_MS = $settings.audio_buffer
     $plan = Get-NitroInputPlan $settings.control_scheme $settings.keyboard_profile
