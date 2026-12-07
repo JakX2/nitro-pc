@@ -1,0 +1,67 @@
+# Explicit startup control schemes. No WinForms dependency.
+# IDs are persisted; display names may change without breaking the INI.
+$script:nitroSchemes = [ordered]@{
+    keyboard = 'Keyboard + mouse'
+    xbox = 'Xbox controller'
+    ps4 = 'PS4 / DualShock 4 controller'
+    pc_auto = 'Generic PC gamepad'
+    wii_classic = 'Wii Classic Controller (SDL adapter)'
+    wii_remote = 'Wii Remote (keyboard/mouse emulation)'
+    wii_nunchuk = 'Wii Remote + Nunchuk (emulation)'
+    legacy_auto = 'Original automatic input (legacy)'
+}
+function Convert-NitroLegacyInput([string]$inputMode) {
+    switch -CaseSensitive ($inputMode) {
+        'keyboard' { return 'keyboard' }
+        'pad' { return 'pc_auto' }
+        'auto' { return 'legacy_auto' }
+        default { throw "Invalid legacy input mode: $inputMode" }
+    }
+}
+function Get-NitroSchemeId([string]$label) {
+    foreach ($id in $script:nitroSchemes.Keys) {
+        if ($script:nitroSchemes[$id] -ceq $label) { return $id }
+    }
+    throw "Invalid control scheme: $label"
+}
+function Get-NitroInputPlan([string]$scheme,[string]$profile) {
+    if ($scheme -cnotin $script:nitroSchemes.Keys) { throw "Invalid control scheme: $scheme" }
+    if ($profile -cnotin @('original','arrows','wasd','custom')) { throw "Invalid keyboard profile: $profile" }
+    $plan = @{input='keyboard'; profile='original'; pc_gamepad='0'; wii_classic='0'; nunchuk='0'; prompts=''}
+    switch -CaseSensitive ($scheme) {
+        'keyboard' {
+            $plan.profile = $profile
+            if ($profile -cne 'original') {
+                $plan.nunchuk = '1'
+                if ($profile -cin @('arrows','wasd')) { $plan.prompts = $profile }
+            }
+        }
+        { $_ -cin @('xbox','ps4','pc_auto') } {
+            $plan.input = 'pad'; $plan.pc_gamepad = '1'
+        }
+        'wii_classic' {
+            $plan.input = 'pad'; $plan.wii_classic = '1'
+        }
+        'wii_remote' { }
+        'wii_nunchuk' {
+            # Same known PC bridge, original console artwork/text, fixed arrows.
+            $plan.profile = 'arrows'; $plan.nunchuk = '1'
+        }
+        'legacy_auto' { $plan.input = 'auto' }
+        default { throw "Unhandled control scheme: $scheme" }
+    }
+    return $plan
+}
+function Get-NitroSchemeNote([string]$scheme) {
+    switch -CaseSensitive ($scheme) {
+        'xbox' { return 'Xbox: left stick steer; RT/LT gas/brake; A accept/pickup; B back/nitro; X nitro; Y look back; Menu pause. Connect before Play. Original Classic artwork remains.' }
+        'ps4' { return 'PS4: left stick steer; R2/L2 gas/brake; Cross accept/pickup; Circle back/nitro; Square nitro; Triangle look back; Options pause. Connect before Play. Original Classic artwork remains.' }
+        'pc_auto' { return 'Generic SDL gamepad: same positional mapping as Xbox/PS4. Connect before Play. Original Classic artwork remains.' }
+        'wii_classic' { return 'Original Classic mapping via compatible SDL adapter: original face-button positions, L/R shoulders for gas/brake, original artwork. Physical Wii hardware not yet tested.' }
+        'wii_remote' { return 'Original Wii Remote emulation using keys.txt and the mouse. Physical Wiimote motion/IR is not implemented. Original Wii artwork remains.' }
+        'wii_nunchuk' { return 'Virtual Wii Remote + Nunchuk: fixed arrow-key driving, X/Alt nitro, mouse pointer. Original Wii artwork/text. Not a physical motion-controller mode.' }
+        'legacy_auto' { return 'Original upstream automatic input behavior, not automatic PC controller detection or live scheme switching.' }
+        'keyboard' { return 'Arrows/WASD: Space brake/drift; X/Alt nitro; E pickup; Q look back; R reset; Tab pause; Enter/click confirm; Backspace/right click back. Custom uses saved binds. F11 fullscreen; Esc host pause.' }
+        default { throw "Invalid control scheme: $scheme" }
+    }
+}
