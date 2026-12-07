@@ -212,6 +212,35 @@ function Add-Choice($key,$label,$choices,$fallback,$y) {
     $c.Location = New-Object Drawing.Point(250,$y)
     $c.Size = New-Object Drawing.Size(246,24)
     $c.DropDownStyle = 'DropDownList'
+    # Format the visible text only. SelectedItem remains the original CLI/INI value.
+    if ($key -ceq 'scale') {
+        $c.FormattingEnabled = $true
+        $c.DropDownWidth = 300
+        $c.Add_Format({
+            param($sender,$eventArgs)
+            $eventArgs.Value = switch -CaseSensitive ([string]$eventArgs.ListItem) {
+                '1' { '1x - 640x528 (480p class)' }
+                '2' { '2x - 1280x1056 (~1080p height)' }
+                '3' { '3x - 1920x1584 (1584p)' }
+                '4' { '4x - 2560x2112 (~2160p height)' }
+                default { [string]$eventArgs.ListItem }
+            }
+        })
+    } elseif ($key -ceq 'window') {
+        $c.FormattingEnabled = $true
+        $c.Add_Format({
+            param($sender,$eventArgs)
+            $eventArgs.Value = switch -CaseSensitive ([string]$eventArgs.ListItem) {
+                '854x480' { '480p - 854x480' }
+                '1280x720' { '720p - 1280x720' }
+                '1600x900' { '900p - 1600x900' }
+                '1920x1080' { '1080p - 1920x1080' }
+                '2560x1440' { '1440p - 2560x1440' }
+                '3840x2160' { '2160p / 4K - 3840x2160' }
+                default { [string]$eventArgs.ListItem }
+            }
+        })
+    }
     foreach ($v in $choices) { [void]$c.Items.Add($v) }
     $current = if ($values.ContainsKey($key)) { [string]$values[$key] } else { $fallback }
     if ($key -ceq 'control_scheme') { $current = $script:nitroSchemes[$current] }
@@ -221,7 +250,7 @@ function Add-Choice($key,$label,$choices,$fallback,$y) {
 }
 Add-Choice 'window' 'Output / window resolution' $allowed.window $defaults.window 18
 Add-Choice 'fullscreen' 'Fullscreen' $allowed.fullscreen $defaults.fullscreen 55
-Add-Choice 'scale' 'Internal EFB scale (1x - 4x)' $allowed.scale $defaults.scale 92
+Add-Choice 'scale' 'Internal rendering resolution' $allowed.scale $defaults.scale 92
 Add-Choice 'aspect' 'Console aspect setting' $allowed.aspect $defaults.aspect 129
 Add-Choice 'frames_ahead' 'Frames queued (experimental)' $allowed.frames_ahead $defaults.frames_ahead 166
 Add-Choice 'control_scheme' 'Control scheme' @($script:nitroSchemes.Values) $defaults.control_scheme 203
