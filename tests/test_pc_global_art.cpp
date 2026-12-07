@@ -39,6 +39,12 @@ int main(int argc,char** argv) {
             slot(0x25f200,0x27ff00,4); slot(0x25f400,0x280200,4);
             slot(0x25ee00,0x27f900,4); slot(0x25f000,0x27fc00,4);
         }
+        slot(0x25dc00,0x27b400,4);
+        auto expected=original;
+        const auto icon=kb?nitro_pc_art::key_label("R"):nitro_pc_art::key_label(profile=="ps4"?"SHR":"VIEW");
+        assert(patch_restart(expected.data(),expected.size(),icon));
+        assert(std::equal(expected.begin()+0x25dc00,expected.begin()+0x25dc20,modified.begin()+0x25dc00));
+        assert(std::equal(expected.begin()+0x27b400,expected.begin()+0x27b600,modified.begin()+0x27b400));
         for(size_t i=0;i<original.size();++i) {
             if(std::none_of(ranges.begin(),ranges.end(),[&](auto r){return i>=r.first&&i<r.second;}))
                 assert(modified[i]==original[i]);

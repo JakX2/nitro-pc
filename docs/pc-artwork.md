@@ -198,3 +198,32 @@ glyph. Saved custom key files are untouched; there are no new texture
 offsets. The asset-free regression checks distinct encoded clusters,
 visible labels, and unchanged bytes outside the known slot. The
 actual Windows menu appearance remains to be verified.
+
+## Title and race-results prompt follow-up
+
+The owner confirmed the PS4 preset completed a race, but the title
+still said "Press the A Button to continue" and the results Restart
+icon showed the original circled Minus. The original owner-private
+retail English_Global.bin, WiiText.bin and GLOBALB.BUN were retrieved
+and checked against the existing full fingerprints. The title key
+0x5dd496d8 contains exactly the original title sentence. The controller
+title overlay now uses the primary physical input assigned to guest
+Classic A/Pickup, without applying keyboard tutorial edits. Fixed
+PS4 displays "Press X to continue"; Xbox displays "Press A to
+continue"; keyboard displays "Press Enter to continue". Custom pad
+title text follows the saved confirm binding.
+
+The separate FEng results frontend is in GLOBAL/POSTRACE.bun
+(FePostRaceResults.fng). GLOBALB's named CLASSIC_MINUS 32x32 CI4
+texture, decoded from its actual retail metadata, is the white
+circled Minus at palette 0x25dc00 and pixel data 0x27b400.
+Both raw and decompressed GLOBALB paths now patch this slot using R
+for fixed keyboard, SHR/VIEW for fixed PS4/Xbox, or the actual
+primary custom Minus/reset mapping. The already patched WiiText
+slot is unchanged. This is a shared texture substitution; no FEng
+script changes, new button actions or physics changes. Asset-free
+tests cover exact title replacement and restart texture write
+boundaries. The owner-private raw archive regression includes the
+additional slot. The updated results screen still requires actual
+Windows visual verification. Continue prompts using shared gas/
+accept textures outside these verified slots may remain imperfect.

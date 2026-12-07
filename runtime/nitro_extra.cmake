@@ -45,6 +45,13 @@ foreach(_name IN ITEMS hw.cpp disc.cpp video.cpp audio.cpp)
         if (nitro_pc_text::prepare(path, slurp(path), profile))
             rt_log("nitro input: English keyboard prompts (%s)", profile);
         else rt_log("nitro input: English keyboard prompts unavailable; original retained");
+    } else if (art_mode=="ps4" || art_mode=="xbox") {
+        const std::string path = root + "/files/LANGUAGES/English_Global.bin";
+        const nitro_pad_bindings::Map defaults;
+        const auto& map=nitro_pc_art::custom_pad()?nitro_pad_bindings::active():defaults;
+        if (nitro_pc_text::prepare(path,slurp(path),art_mode.c_str(),map))
+            rt_log("nitro input: English controller title prompt (%s)",art_mode.c_str());
+        else rt_log("nitro input: English controller title prompt unavailable; original retained");
     }
     nitro_pc_art::diagrams = {};
     nitro_pc_art::glyphs = {};

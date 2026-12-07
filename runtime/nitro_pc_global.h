@@ -87,6 +87,11 @@ inline bool patch_navigation(std::vector<uint8_t>& bytes,unsigned layout) {
     if(layout>3)return false;
     return nitro_pc_art::encode(bytes,0x2d80,0x6580,navigation(layout));
 }
+// The race-results FEng screen uses GLOBALB, not only the APT WiiText
+// library. Verified retail CLASSIC_MINUS CI4 slot (original circled "-").
+inline bool patch_restart(uint8_t* data,size_t size,const Canvas& icon) {
+    return encode(data,size,0x25dc00,0x27b400,icon,4);
+}
 inline uint64_t fingerprint(const uint8_t* data,size_t n) {
     uint64_t h=UINT64_C(14695981039346656037);
     for(size_t i=0;i<n;++i) h=(h^data[i])*UINT64_C(1099511628211);
@@ -104,7 +109,8 @@ inline bool apply(uint8_t* data,size_t size,const std::string& mode,bool wasd) {
             put(0x25da00,0x27a680,nitro_pc_art::key_label(custom.labels[1]))&&
             put(0x25a400,0x260700,nitro_pc_art::key_label(custom.labels[2]))&&
             put(0x25c400,0x263c00,nitro_pc_art::key_label(custom.labels[3]))&&
-            put(0x259e00,0x25fe00,nitro_pc_art::key_label(custom.labels[4]));
+            put(0x259e00,0x25fe00,nitro_pc_art::key_label(custom.labels[4]))&&
+            patch_restart(data,size,nitro_pc_art::key_label(custom.labels[5]));
     }
     if(mode=="keyboard") {
         // CTRL_NUNCHUK and the exact glyphs referenced by M03b_Controls.
@@ -113,7 +119,8 @@ inline bool apply(uint8_t* data,size_t size,const std::string& mode,bool wasd) {
             put(0x25da00,0x27a680,key(wasd?'S':'v'))&& // TRIANGLE = Remote B
             put(0x25a400,0x260700,key('E'))&& // R1 = Nunchuk Z
             put(0x25c400,0x263c00,key('X'))&& // SHAKE
-            put(0x259e00,0x25fe00,key('Q')); // L1 = Nunchuk C
+            put(0x259e00,0x25fe00,key('Q'))&& // L1 = Nunchuk C
+            patch_restart(data,size,nitro_pc_art::key_label("R"));
     }
     const bool ps=mode=="ps4";
     if(nitro_pc_art::custom_pad()) {
@@ -123,7 +130,8 @@ inline bool apply(uint8_t* data,size_t size,const std::string& mode,bool wasd) {
             put(0x25ec00,0x27f600,nitro_pc_art::pad_action(Nitro,ps))&&
             put(0x25f400,0x280200,nitro_pc_art::pad_action(Look,ps))&&
             put(0x25ee00,0x27f900,nitro_pc_art::pad_action(Brake,ps))&&
-            put(0x25f000,0x27fc00,nitro_pc_art::pad_action(Gas,ps));
+            put(0x25f000,0x27fc00,nitro_pc_art::pad_action(Gas,ps))&&
+            patch_restart(data,size,nitro_pc_art::pad_action(Minus,ps));
     }
     return put(0x10680,0x1ad780,nitro_pc_art::controller(ps),8)&&
         put(0x25ea00,0x27f300,nitro_pc_art::glyph(ps?'x':'A',false))&&
@@ -131,7 +139,8 @@ inline bool apply(uint8_t* data,size_t size,const std::string& mode,bool wasd) {
         put(0x25f200,0x27ff00,nitro_pc_art::glyph(ps?'s':'X',false))&&
         put(0x25f400,0x280200,nitro_pc_art::glyph(ps?'t':'Y',false))&&
         put(0x25ee00,0x27f900,trigger('L',ps))&&
-        put(0x25f000,0x27fc00,trigger('R',ps));
+        put(0x25f000,0x27fc00,trigger('R',ps))&&
+        patch_restart(data,size,nitro_pc_art::pad_action(nitro_pad_bindings::Minus,ps,nitro_pad_bindings::Map{}));
 }
 inline bool wasd_profile() {
     const char* p=std::getenv("NITRO_PC_PROMPTS"); return p&&!std::strcmp(p,"wasd");
