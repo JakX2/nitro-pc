@@ -1,3 +1,4 @@
+. (Join-Path $PSScriptRoot 'nitro_pad_capture.ps1')
 # Custom PC gamepad: physical positions, shared guest menu/race actions.
 $script:nitroPadInputs=@('A / Cross','B / Circle','X / Square','Y / Triangle','Menu / Options','View / Share','LT / L2','RT / R2','LB / L1','RB / R1')
 $script:nitroPadActions=@('Unbound','Accept / pickup','Back / nitro','Look back','Pause','Minus (original action)','Brake','Accelerate')
@@ -31,12 +32,12 @@ function Get-NitroPadEditorConfig([string]$path,[string]$preset) {
     if ($preset -ceq 'ps4') { $config.art='ps4' }
     return $config
 }
-function Edit-NitroPadConfig($owner,[string]$path,[string]$preset='pc_custom') {
+function Edit-NitroPadConfig($owner,[string]$path,[string]$preset='pc_custom',[string]$helper='',[string]$runtimeBin='') {
     $config=Get-NitroPadEditorConfig $path $preset
     $dialog=New-Object Windows.Forms.Form
     $dialog.Text='Nitro - custom controller bindings'
     $dialog.StartPosition='CenterParent'
-    $dialog.ClientSize=New-Object Drawing.Size(520,510)
+    $dialog.ClientSize=New-Object Drawing.Size(520,570)
     $dialog.AutoScroll=$true
     $tip=New-Object Windows.Forms.Label
     $tip.Text='Choose an action for each physical input. Accept/pickup and Back/nitro share guest actions. Triggers preserve analog travel for pedals. D-pad remains fixed.'
@@ -60,13 +61,35 @@ function Edit-NitroPadConfig($owner,[string]$path,[string]$preset='pc_custom') {
         $fields+= $field
         $dialog.Controls.Add($label);$dialog.Controls.Add($field)
     }
+    $captureAction=New-Object Windows.Forms.ComboBox
+    $captureAction.DropDownStyle='DropDownList'
+    $captureAction.Location=New-Object Drawing.Point(12,433)
+    $captureAction.Size=New-Object Drawing.Size(260,25)
+    foreach($action in $script:nitroPadActions){[void]$captureAction.Items.Add($action)}
+    $captureAction.SelectedIndex=2
+    $dialog.Controls.Add($captureAction)
+    $capture=New-Object Windows.Forms.Button
+    $capture.Text='Bind by pressing input'
+    $capture.Location=New-Object Drawing.Point(280,429)
+    $capture.Size=New-Object Drawing.Size(220,32)
+    $capture.Add_Click({
+        try {
+            $result=Invoke-NitroPadCapture $dialog $helper $runtimeBin
+            if ($null -ne $result) {
+                $fields[$result.index].SelectedIndex=$captureAction.SelectedIndex
+                if ($result.art -ceq 'xbox') { $fields[11].SelectedIndex=0 }
+                elseif ($result.art -ceq 'ps4') { $fields[11].SelectedIndex=1 }
+            }
+        } catch { [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Controller capture') }
+    })
+    $dialog.Controls.Add($capture)
     $reset=New-Object Windows.Forms.Button
-    $reset.Text='Reset mapping';$reset.Location=New-Object Drawing.Point(12,440)
+    $reset.Text='Reset mapping';$reset.Location=New-Object Drawing.Point(12,480)
     $reset.Size=New-Object Drawing.Size(150,34)
     $reset.Add_Click({$default=Get-NitroDefaultPad;for($i=0;$i -lt 10;$i++){$fields[$i].SelectedIndex=[int]($default.map.Substring($i,1))};$fields[10].SelectedIndex=0})
     $dialog.Controls.Add($reset)
     $save=New-Object Windows.Forms.Button
-    $save.Text='Save controller';$save.Location=New-Object Drawing.Point(340,440)
+    $save.Text='Save controller';$save.Location=New-Object Drawing.Point(340,480)
     $save.Size=New-Object Drawing.Size(160,34)
     $save.DialogResult=[Windows.Forms.DialogResult]::OK
     $dialog.Controls.Add($save)

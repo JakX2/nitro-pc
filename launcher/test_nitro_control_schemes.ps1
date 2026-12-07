@@ -95,6 +95,15 @@ try {
     if ($fixedPS4.art -cne 'ps4' -or $fixedPS4.map -cne '1223456767|L' -or
         $fixedXbox.art -cne 'xbox' -or $fixedXbox.map -cne '1223456767|L' -or
         $savedPad.art -cne 'ps4' -or $savedPad.map -cne '2123457667|R') { throw 'Incorrect custom pad editor starting profile' }
+    foreach ($case in @(@{text='0|xbox';index=0;art='xbox'},@{text='7|ps4';index=7;art='ps4'},@{text='9|unknown';index=9;art='unknown'})) {
+        $parsed=ConvertFrom-NitroPadCapture $case.text
+        if ($parsed.index -ne $case.index -or $parsed.art -cne $case.art) { throw 'Controller capture output parsing failed' }
+    }
+    foreach ($bad in @('10|xbox','0|invalid','0|ps4|extra','-1|xbox','')) {
+        $rejected=$false
+        try { [void](ConvertFrom-NitroPadCapture $bad) } catch { $rejected=$true }
+        if (-not $rejected) { throw 'Malformed controller capture accepted' }
+    }
     Write-Host 'NITRO_SCHEMES_TEST passed all 36 input plans, custom pad validation, editor selection and fifteen launcher dry runs'
 } finally {
     foreach ($name in @('NITRO_PC_NITRO_DIRECT','NITRO_PC_NITRO_GESTURE','NITRO_PC_ART','NITRO_PC_CUSTOM_ART','NITRO_PC_PAD_MAP')) { [Environment]::SetEnvironmentVariable($name,$originalEnvironment[$name],'Process') }

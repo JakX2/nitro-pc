@@ -173,3 +173,21 @@ Tests cover native virtual-pad remapping and artwork correspondence,
 launcher validation, saved profile reload and fixed-profile isolation.
 Physical controller gameplay and actual Windows artwork remain owner
 test requirements.
+
+## Physical controller capture
+
+Rebuild wiiboot to produce nitro-pad-capture.exe beside nitro.exe.
+The helper uses the same SDL3 library as the game, not XInput alone,
+and needs no disc or save files. In Edit pad bindings, select an
+action and click Bind by pressing input. Release buttons/triggers,
+then press a supported input. Capture waits for neutral, rejects
+simultaneous full presses, and exits after 12 seconds or one capture.
+Cancel terminates the helper. Capture modifies the editor row only;
+normal validation and explicit Save controller are still required.
+Manual dropdowns remain usable without the helper. Known Xbox and
+PlayStation SDL types select matching artwork; unknown types retain
+the selection. This is capture-time detection, not live switching.
+D-pad/stick capture and per-player assignment remain outside this
+pass. Native tests exercise a real SDL virtual gamepad, and Windows
+tests check the output parser. Physical Windows capture remains
+unverified.

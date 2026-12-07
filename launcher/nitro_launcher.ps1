@@ -344,7 +344,11 @@ $edit.Add_Click({
     try {
         $id=Get-NitroSchemeId ([string]$controls['control_scheme'].SelectedItem)
         if ($id -cin @('pc_custom','xbox','ps4','pc_auto')) {
-            if (Edit-NitroPadConfig $form $customPad $id) { $controls['control_scheme'].SelectedItem=$script:nitroSchemes['pc_custom'] }
+            if ($null -ne $script:gameProcess -and -not $script:gameProcess.HasExited) {
+                throw 'Close Nitro before capturing controller inputs.'
+            }
+            $captureHelper=Join-Path ([IO.Path]::GetDirectoryName($exe)) 'nitro-pad-capture.exe'
+            if (Edit-NitroPadConfig $form $customPad $id $captureHelper $RuntimeBin) { $controls['control_scheme'].SelectedItem=$script:nitroSchemes['pc_custom'] }
             return
         }
         $profile = [string]$controls['keyboard_profile'].SelectedItem

@@ -115,3 +115,9 @@ include("${CMAKE_CURRENT_LIST_DIR}/nitro_gamepad.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/nitro_startup.cmake")
 
 include("${CMAKE_CURRENT_LIST_DIR}/nitro_global.cmake")
+
+# Standalone controller capture helper for the launcher; build with wiiboot.
+add_executable(nitro-pad-capture "${CMAKE_CURRENT_LIST_DIR}/nitro_pad_capture.cpp")
+target_compile_features(nitro-pad-capture PRIVATE cxx_std_17)
+target_link_libraries(nitro-pad-capture PRIVATE SDL3::SDL3)
+add_dependencies(wiiboot nitro-pad-capture)
