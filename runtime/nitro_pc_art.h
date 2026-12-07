@@ -86,7 +86,8 @@ inline Canvas controller(bool ps) {
     stick(ps?47:34,ps?76:49);stick(81,76);
     int dx=ps?32:48,dy=ps?49:72;
     c.rect(dx-4,dy-12,9,25,2,85);c.rect(dx-12,dy-4,25,9,2,85);
-    for(auto b:std::array<std::array<int,3>,4>{{{{96,40,ps?'t':'Y'}},{{105,49,ps?'o':'B'}},{{96,58,ps?'x':'A'}},{{87,49,ps?'s':'X'}}}}){
+    const int buttons[4][3]={{96,40,ps?'t':'Y'},{105,49,ps?'o':'B'},{96,58,ps?'x':'A'},{87,49,ps?'s':'X'}};
+    for(const auto& b:buttons){
         c.ellipse(b[0],b[1],5,5,240);c.symbol(char(b[2]),b[0],b[1],3,35);
     }
     return c;
@@ -104,7 +105,8 @@ inline Canvas glyph(char kind,bool keycap) {
     Canvas c(32,32);
     if(keycap)c.rect(2,5,28,22,4,240);
     else c.ellipse(16,16,13,13,240);
-    c.symbol(kind,16,16,8,20);
+    if(keycap&&kind=='T'){c.letter('T',9,16,1,20);c.letter('A',16,16,1,20);c.letter('B',23,16,1,20);}
+    else c.symbol(kind,16,16,8,20);
     return c;
 }
 inline uint64_t hash(const std::vector<uint8_t>& b) {
@@ -140,7 +142,8 @@ inline std::string mode() {
     }
     if(s=="keyboard"){
         const char* kb=std::getenv("NITRO_PC_NUNCHUK");
-        return kb&&std::strcmp(kb,"1")==0?s:std::string{};
+        const char* profile=std::getenv("NITRO_PC_PROMPTS");
+        return kb&&std::strcmp(kb,"1")==0&&profile&&(!std::strcmp(profile,"arrows")||!std::strcmp(profile,"wasd"))?s:std::string{};
     }
     return {};
 }
@@ -169,8 +172,7 @@ inline bool prepare_glyphs(std::string path,std::vector<uint8_t> b,const std::st
         bool ps=m=="ps4";
         // Known Classic a/b/x/y glyphs. Original Wii-only glyphs untouched.
         if(!put(0x3380,0x7780,ps?'x':'A')||!put(0x4b80,0xd180,ps?'o':'B')||
-           !put(0x4580,0xbf80,ps?'s':'X')||!put(0x3580,0x7d80,ps?'t':'Y')||
-           !put(0x2780,0x5380,ps?'S':'M')||!put(0x4180,0xa180,ps?'O':'M'))return false;
+           !put(0x4580,0xbf80,ps?'s':'X')||!put(0x3580,0x7d80,ps?'t':'Y'))return false;
     }
     glyphs={std::move(path),std::move(b)};return true;
 }
