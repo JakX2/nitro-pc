@@ -29,7 +29,7 @@ Run `Nitro Launcher.cmd` from the repository after building. See [launcher](docs
 
 ## Windows installer (owner-local preview)
 
-Direct `nitro.exe` startup with staged DLLs has been confirmed by the owner. See [installer preparation](docs/installer.md) to create a private Windows installer from your own extracted retail data and working native build. No installer binaries or retail game files are published here.
+Direct `nitro.exe` startup with staged DLLs has been confirmed by the owner. See [installer preparation](docs/installer.md) to create an asset-free private Windows binary installer from your working native build. Users supply their own extracted retail data separately; the generated executable remains game-derived and is not cleared for redistribution. No installer binaries or retail game files are published here.
 
 ## Release readiness
 

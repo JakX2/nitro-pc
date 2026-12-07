@@ -164,6 +164,15 @@ function Set-LaunchEnvironment($settings) {
 }
 function Start-Nitro($settings) {
     $savedSettings=$settings
+    if ($portable) {
+        if (-not [IO.File]::Exists((Join-Path $disc 'sys\main.dol')) -or -not [IO.Directory]::Exists((Join-Path $disc 'files'))) {
+            throw "Game data is not installed. Copy your own extracted R7XE69 Wii disc's sys and files folders into $disc. See GAME-DATA.txt in the installation directory."
+        }
+        $hash=(Get-FileHash -LiteralPath (Join-Path $disc 'sys\main.dol') -Algorithm SHA256).Hash
+        if ($hash -ine '5c5dc9726bf1ed9bf98e97f9aa767d0a7ee29df85afef530c45079250bc3f98f') {
+            throw 'Unsupported main.dol. Use the supported retail R7XE69 Wii disc, not a prototype or another revision.'
+        }
+    }
     foreach ($path in @($exe,$symbols,(Join-Path $disc 'sys\main.dol'),(Join-Path $disc 'sys\fst.bin'),(Join-Path $disc 'sys\boot.bin'),(Join-Path $disc 'sys\bi2.bin'),(Join-Path $disc 'sys\apploader.img'))) {
         if (-not [IO.File]::Exists($path)) { throw "Missing required file: $path" }
     }

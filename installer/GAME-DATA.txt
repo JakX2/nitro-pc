@@ -1,0 +1,26 @@
+NITRO PC - REQUIRED GAME DATA
+
+No original Wii disc files are included in this installer.
+
+Supply your own extracted North American retail Wii disc (R7XE69).
+Copy its sys and files directories into the installed game-data folder:
+
+    Nitro PC/
+        nitro.exe
+        game-data/
+            sys/
+                main.dol
+                fst.bin
+                boot.bin
+                bi2.bin
+                apploader.img
+            files/
+                (complete extracted game file tree)
+
+Do not add an extra enclosing directory or use a prototype disc.
+Then open Nitro Settings or double-click nitro.exe.
+The program does not download the game.
+
+The native executable and symbols are derived from the original game;
+excluding the disc files does not establish redistribution permission.
+This binary installer is for owner-local testing, not public distribution.

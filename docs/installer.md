@@ -9,10 +9,9 @@ layout, launcher settings and input profiles. It is not a new game build.
 - Windows 10/11 x64, existing working native Nitro build.
 - Inno Setup 6.3 or later (https://jrsoftware.org/isinfo.php).
 - Python 3.9+ and the MSYS2 CLANG64 toolchain on the **build machine**.
-- A complete owner-extracted North American retail R7XE69 Wii disc.
-  The builder checks the DOL SHA-256, boot ID and every FST file size.
-- Enough disk space for the staged copy, compressed installer and installed
-  game. Close Nitro before staging or installing.
+- A complete owner-extracted North American retail R7XE69 Wii disc is
+  required for playing, but **not** for building the installer.
+- Close Nitro before staging or installing.
 
 ## Build your private installer
 
@@ -32,11 +31,13 @@ compiler is needed for that mode. To select a nonstandard Inno Setup
 installation, append --iscc "C:/path/to/ISCC.exe".
 
 The compiler creates C:/Nitro/installer-output/Nitro-PC-Preview-Setup.exe.
-It is an unsigned **private owner-local** installer, containing your
-retail game data and privately generated native executable. Do not upload
-it, the payload, generated code, original assets, or your fonts to GitHub
-or distribute them publicly. Runtime dependency license review and a
-separate distributable packaging strategy remain necessary.
+It is an unsigned **asset-free, private owner-local binary installer**.
+No original disc assets, Wii fonts or separate game artwork are copied.
+The executable still contains translated game code (and may contain an
+owner-embedded icon), and symbols are generated from the game. Excluding
+assets does not establish redistribution permission. Do not distribute
+this binary without resolving those rights and dependency licenses.
+A source-only/local-recompilation distribution is the conservative route.
 
 ## Install and test
 
@@ -48,12 +49,16 @@ and an optional desktop shortcut. The Settings shortcut opens the
 existing graphical launcher. The Play shortcut runs nitro.exe directly.
 
 The payload includes the two executables, recursively resolved staged
-non-system DLLs, private symbols.tsv, allowlisted launcher files, the
-five required system files and exact FST game assets. Optional local
-fonts and icon are copied if present. It excludes generated C++,
-developer tools, unused DLLs, personal saves, INI files, custom bindings,
-logs and shader caches. The installer does not fetch files from the
-internet or modify original owner assets.
+non-system DLLs, generated symbols.tsv, allowlisted launcher files and
+GAME-DATA.txt. Both staging and the installer itself use file allowlists;
+no retail disc files, fonts, loose icons, saves, INIs, logs, custom maps,
+generated C++ or unrelated DLLs are intentionally packaged.
+
+Before playing, copy your own extracted disc's sys and files folders
+into the installed game-data directory, as described in GAME-DATA.txt.
+The launcher checks the required files and supported DOL hash on Play.
+No retail content is downloaded. The installed game-data folder and
+user-supplied files remain on uninstall.
 
 First launch uses the existing runtime defaults and the Arrows keyboard
 preset. Select PS4/Xbox/automatic mode in Nitro Settings if preferred.
@@ -80,7 +85,8 @@ game before running setup; do not force-close an active race.
 
 1. Build the installer and install to a fresh path containing spaces.
 2. Launch from Explorer and Start menu, without a CLANG64 terminal.
-3. Open Nitro Settings, select a profile, save and double-click Play.
+3. Confirm game-data is empty, then supply your own extracted disc.
+   Open Nitro Settings, select a profile, save and double-click Play.
 4. Complete a race, close the game, confirm saved settings and progress.
 5. Install the same setup again; verify settings and saves survive.
 6. Uninstall; verify game files/shortcuts are removed but user data remains.

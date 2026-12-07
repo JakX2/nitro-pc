@@ -1,38 +1,25 @@
 #!/usr/bin/env python3
-"""Build a PRIVATE, owner-local Windows installer from an existing Nitro build.
+"""Build an asset-free, owner-local Windows binary installer.
 
 Never fetches retail files or uploads artifacts. Use a new directory outside
 the checkout for the staging payload and output. Stage DLLs first.
 """
 import argparse
-import hashlib
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 
-from audit_disc import inventory
 from stage_windows_runtime import imports, plan
 
 REPO = Path(__file__).resolve().parents[1]
-DOL_SHA256 = '5c5dc9726bf1ed9bf98e97f9aa767d0a7ee29df85afef530c45079250bc3f98f'
-SYS = ('main.dol', 'fst.bin', 'boot.bin', 'bi2.bin', 'apploader.img')
 LAUNCHER = (
     'nitro_launcher.ps1', 'nitro_control_schemes.ps1',
     'nitro_custom_bindings.ps1', 'nitro_custom_pad.ps1',
     'nitro_pad_capture.ps1', 'NitroKeyCapture.cs',
     'nitro_keys_arrows.txt', 'nitro_keys_wasd.txt', 'nitro_keys_wii_classic.txt',
 )
-FONTS = ('font_western.bin', 'font_japanese.bin', 'dsp_coef.bin')
-
-
-def sha256(path):
-    digest = hashlib.sha256()
-    with path.open('rb') as src:
-        for chunk in iter(lambda: src.read(1024 * 1024), b''):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def require_file(path, root, size=None, allow_empty=False):
@@ -45,29 +32,6 @@ def require_file(path, root, size=None, allow_empty=False):
     return path
 
 
-def disc_files(disc, expected_dol=DOL_SHA256):
-    result = []
-    for name in SYS:
-        src = require_file(disc / 'sys' / name, disc)
-        result.append((src, Path('game-data/sys') / name))
-    if sha256(disc / 'sys/main.dol') != expected_dol:
-        raise ValueError('Unsupported main.dol: expected retail R7XE69')
-    with (disc / 'sys/boot.bin').open('rb') as boot:
-        if boot.read(6) != b'R7XE69':
-            raise ValueError('Unsupported retail disc ID')
-    seen = set()
-    for rel, _, size in inventory((disc / 'sys/fst.bin').read_bytes()):
-        key = rel.as_posix().casefold()
-        if key in seen:
-            raise ValueError(f'Duplicate disc path: {rel}')
-        seen.add(key)
-        src = require_file(disc / 'files' / rel, disc, size, allow_empty=True)
-        result.append((src, Path('game-data/files') / rel))
-    if not seen:
-        raise ValueError('Empty retail FST')
-    return result
-
-
 def copy_file(source, dest):
     dest.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(source, dest)
@@ -75,13 +39,11 @@ def copy_file(source, dest):
         raise ValueError(f'Incomplete copy: {source}')
 
 
-def prepare(root, payload, repo, system_dir, read_imports, expected_dol=DOL_SHA256):
+def prepare(root, payload, repo, system_dir, read_imports):
     # All checks before publication. A failed stage leaves no final payload.
     if payload.exists():
         raise ValueError(f'Payload already exists: {payload}')
     build = root / 'build-release/build'
-    disc = root / 'nitro unpacked'
-    game = disc_files(disc, expected_dol)
     files = [(require_file(build / name, build), Path(name))
              for name in ('nitro.exe', 'nitro-pad-capture.exe')]
     files.append((require_file(root / 'build-release/generated/symbols.tsv', root),
@@ -89,14 +51,7 @@ def prepare(root, payload, repo, system_dir, read_imports, expected_dol=DOL_SHA2
     files.append((require_file(repo / 'Nitro Launcher.cmd', repo), Path('Nitro Launcher.cmd')))
     for name in LAUNCHER:
         files.append((require_file(repo / 'launcher' / name, repo), Path('launcher') / name))
-    # Optional owner-local fonts/icon; no automatic download.
-    for name in FONTS:
-        src = root / 'fonts' / name
-        if src.exists():
-            files.append((require_file(src, root), Path('fonts') / name))
-    icon = root / 'nfsnitro.ico'
-    if icon.exists():
-        files.append((require_file(icon, root), Path(icon.name)))
+    files.append((require_file(repo / 'installer/GAME-DATA.txt', repo), Path('GAME-DATA.txt')))
     payload.parent.mkdir(parents=True, exist_ok=True)
     temp = Path(tempfile.mkdtemp(prefix='.nitro-payload-', dir=payload.parent))
     try:
@@ -106,15 +61,13 @@ def prepare(root, payload, repo, system_dir, read_imports, expected_dol=DOL_SHA2
         # working build. Fail if any dependency was omitted.
         for source in plan(temp, build, system_dir, read_imports):
             copy_file(require_file(source, build), temp / source.name)
-        for source, rel in game:
-            copy_file(source, temp / rel)
         if payload.exists():
             raise ValueError(f'Payload appeared during preparation: {payload}')
         temp.rename(payload)
     finally:
         if temp.exists():
             shutil.rmtree(temp)
-    return len(game)
+    return len(files)
 
 
 def find_iscc(explicit=None):
@@ -162,14 +115,14 @@ def main():
         compiler = None if args.prepare_only else find_iscc(args.iscc)
         count = prepare(root, payload, REPO, Path(system_root) / 'System32',
                         lambda path: imports(objdump, path))
-        print(f'NITRO_PAYLOAD_OK: {payload} ({count} retail files; private)', flush=True)
+        print(f'NITRO_PAYLOAD_OK: {payload} ({count} base files plus DLLs; zero retail asset files)', flush=True)
         if not compiler:
             return 0
         output.mkdir(parents=True)
         subprocess.run([str(compiler), f'/DPayloadDir={payload}',
                         f'/O{output}', str(REPO / 'installer/Nitro.iss')], check=True)
         setup = require_file(output / 'Nitro-PC-Preview-Setup.exe', output)
-        print(f'NITRO_INSTALLER_OK: {setup} (unsigned, owner-local only)')
+        print(f'NITRO_INSTALLER_OK: {setup} (unsigned; contains game-derived native code, owner-local only)')
         return 0
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         parser.exit(1, f'NITRO_INSTALLER_FAILED: {exc}\n')

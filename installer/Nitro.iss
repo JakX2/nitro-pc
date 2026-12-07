@@ -27,8 +27,27 @@ SetupLogging=yes
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional shortcuts:"; Flags: unchecked
 
 [Files]
-; The staging script supplies only approved files, never saves, logs or INIs.
-Source: "{#PayloadDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; Explicit non-recursive file allowlist: never package disc files, fonts,
+; icons, personal data or additional directories, even if present in payload.
+Source: "{#PayloadDir}\nitro.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#PayloadDir}\nitro-pad-capture.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#PayloadDir}\*.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#PayloadDir}\symbols.tsv"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#PayloadDir}\Nitro Launcher.cmd"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#PayloadDir}\GAME-DATA.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#PayloadDir}\launcher\nitro_launcher.ps1"; DestDir: "{app}\launcher"; Flags: ignoreversion
+Source: "{#PayloadDir}\launcher\nitro_control_schemes.ps1"; DestDir: "{app}\launcher"; Flags: ignoreversion
+Source: "{#PayloadDir}\launcher\nitro_custom_bindings.ps1"; DestDir: "{app}\launcher"; Flags: ignoreversion
+Source: "{#PayloadDir}\launcher\nitro_custom_pad.ps1"; DestDir: "{app}\launcher"; Flags: ignoreversion
+Source: "{#PayloadDir}\launcher\nitro_pad_capture.ps1"; DestDir: "{app}\launcher"; Flags: ignoreversion
+Source: "{#PayloadDir}\launcher\NitroKeyCapture.cs"; DestDir: "{app}\launcher"; Flags: ignoreversion
+Source: "{#PayloadDir}\launcher\nitro_keys_arrows.txt"; DestDir: "{app}\launcher"; Flags: ignoreversion
+Source: "{#PayloadDir}\launcher\nitro_keys_wasd.txt"; DestDir: "{app}\launcher"; Flags: ignoreversion
+Source: "{#PayloadDir}\launcher\nitro_keys_wii_classic.txt"; DestDir: "{app}\launcher"; Flags: ignoreversion
+
+[Dirs]
+Name: "{app}\game-data"; Flags: uninsneveruninstall
+
 
 [Icons]
 Name: "{group}\Play Nitro"; Filename: "{app}\nitro.exe"; WorkingDir: "{app}"
@@ -37,6 +56,7 @@ Name: "{autodesktop}\Nitro PC"; Filename: "{app}\nitro.exe"; WorkingDir: "{app}"
 Name: "{group}\Uninstall Nitro PC"; Filename: "{uninstallexe}"
 
 [Run]
+Filename: "{app}\GAME-DATA.txt"; Description: "Read how to add your own game data"; Flags: postinstall shellexec skipifsilent nowait
 Filename: "{app}\Nitro Launcher.cmd"; Description: "Open Nitro settings"; WorkingDir: "{app}"; Flags: postinstall shellexec skipifsilent nowait unchecked
 
 ; No UninstallDelete entries. Runtime-created saves, settings, shader
