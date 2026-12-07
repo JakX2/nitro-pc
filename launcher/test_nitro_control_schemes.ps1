@@ -10,7 +10,7 @@ function Assert-Equal($actual,$expected,[string]$message) {
     if ($actual -cne $expected) { throw "$message expected '$expected', got '$actual'" }
 }
 $originalEnvironment=@{}
-foreach ($name in @('NITRO_PC_NITRO_DIRECT','NITRO_PC_NITRO_GESTURE','NITRO_PC_ART','NITRO_PC_CUSTOM_ART','NITRO_PC_PAD_MAP','NITRO_PC_MIXED')) { $originalEnvironment[$name]=[Environment]::GetEnvironmentVariable($name,'Process') }
+foreach ($name in @('NITRO_PC_NITRO_DIRECT','NITRO_PC_NITRO_GESTURE','NITRO_PC_ART','NITRO_PC_CUSTOM_ART','NITRO_PC_PAD_MAP','NITRO_PC_MIXED','NITRO_PC_PAD_MAP_P1','NITRO_PC_PAD_MAP_P2','NITRO_PC_PAD_MAP_P3','NITRO_PC_PAD_MAP_P4')) { $originalEnvironment[$name]=[Environment]::GetEnvironmentVariable($name,'Process') }
 try {
     foreach ($id in $script:nitroSchemes.Keys) {
         Assert-Equal (Get-NitroSchemeId $script:nitroSchemes[$id]) $id 'Label round trip'
@@ -18,7 +18,7 @@ try {
             $plan=Get-NitroInputPlan $id $profile
             $expectedInput='keyboard'; $expectedProfile='original'
             $expectedPc='0'; $expectedClassic='0'; $expectedNunchuk='0'; $expectedPrompts=''
-            if ($id -cin @('xbox','ps4','pc_auto','pc_custom')) { $expectedInput='pad'; $expectedPc='1' }
+            if ($id -cin @('xbox','ps4','pc_auto','pc_custom','pc_local')) { $expectedInput='pad'; $expectedPc='1' }
             elseif ($id -ceq 'wii_classic') { $expectedInput='pad'; $expectedClassic='1' }
             elseif ($id -ceq 'legacy_auto') { $expectedInput='auto' }
             elseif ($id -ceq 'wii_nunchuk') { $expectedProfile='arrows'; $expectedNunchuk='1' }
@@ -47,7 +47,7 @@ try {
     foreach ($case in @(@{profile='original'; note='keys.txt'}, @{profile='arrows'; note='Arrow keys drive'}, @{profile='wasd'; note='WASD drive'}, @{profile='custom'; note='saved bindings'})) {
         if (-not (Get-NitroSchemeNote 'keyboard' $case.profile).Contains($case.note)) { throw "Wrong keyboard note: $($case.profile)" }
     }
-    function Test-DryRun([string]$ini,[string]$expectedId,[string]$expectedInput,[string]$expectedFlags,[string]$art='off',[string]$direct='0',[string]$note='',[string]$customArt='',[string]$padMap='',[string]$mixed='0') {
+    function Test-DryRun([string]$ini,[string]$expectedId,[string]$expectedInput,[string]$expectedFlags,[string]$art='off',[string]$direct='0',[string]$note='',[string]$customArt='',[string]$padMap='',[string]$mixed='0',$playerMaps=@{}) {
         $path=Join-Path $root 'nitro_pc.ini'
         [IO.File]::WriteAllText($path,$ini,(New-Object Text.UTF8Encoding($false)))
         $output = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $launcher -Root $root -DryRun
@@ -59,6 +59,7 @@ try {
         if (-not $text.Contains("NITRO_PC_ART=$art NITRO_PC_NITRO_DIRECT=$direct NITRO_PC_NITRO_GESTURE=")) { throw "Unexpected artwork or gesture mode: $text" }
         if ($text.Contains('NITRO_PC_NITRO_GESTURE=up')) { throw 'Stale gesture override survived' }
         if ($note -and -not $text.Contains("Controls: $note")) { throw "Wrong control description: $text" }
+        for($i=1;$i -le 4;$i++) { if ($output -cnotcontains "NITRO_PC_PAD_MAP_P$i=$($playerMaps[$i])") {throw "Wrong player map: $text"} }
         if ($output -cnotcontains "NITRO_PC_MIXED=$mixed") { throw "Wrong mixed mode: $text" }
         if ($output -cnotcontains "NITRO_PC_PAD_MAP=$padMap") { throw "Wrong pad map: $text" }
         if ($output -cnotcontains "NITRO_PC_CUSTOM_ART=$customArt") { throw "Wrong custom artwork payload: $text" }
@@ -71,6 +72,7 @@ try {
     $env:NITRO_PC_CUSTOM_ART='stale'
     $env:NITRO_PC_PAD_MAP='stale'
     $env:NITRO_PC_MIXED='1'
+    foreach($i in 1..4){[Environment]::SetEnvironmentVariable("NITRO_PC_PAD_MAP_P$i",'stale','Process')}
     Test-DryRun "input = pad" 'pc_auto' 'pad' 'NITRO_PC_GAMEPAD=1 NITRO_WII_CLASSIC=0 NITRO_PC_NUNCHUK=0'
     Test-DryRun "input = auto" 'legacy_auto' 'auto' 'NITRO_PC_GAMEPAD=0 NITRO_WII_CLASSIC=0 NITRO_PC_NUNCHUK=0'
     Test-DryRun "input = keyboard" 'keyboard' 'keyboard' 'NITRO_PC_GAMEPAD=0 NITRO_WII_CLASSIC=0 NITRO_PC_NUNCHUK=0'
@@ -139,11 +141,23 @@ try {
     }
     Test-DryRun 'control_scheme = pc_detect' 'pc_detect' 'keyboard' 'NITRO_PC_GAMEPAD=0 NITRO_WII_CLASSIC=0 NITRO_PC_NUNCHUK=1 NITRO_PC_PROMPTS=arrows' 'keyboard' '1' 'Automatic PC input'
     Test-DryRun ("control_scheme = pc_detect"+[Environment]::NewLine+"keyboard_profile = wasd") 'pc_detect' 'keyboard' 'NITRO_PC_GAMEPAD=0 NITRO_WII_CLASSIC=0 NITRO_PC_NUNCHUK=1 NITRO_PC_PROMPTS=wasd' 'keyboard' '1' 'Automatic PC input'
-    Test-DryRun 'control_scheme = pc_mixed' 'pc_mixed' 'keyboard' 'NITRO_PC_GAMEPAD=1 NITRO_WII_CLASSIC=0 NITRO_PC_NUNCHUK=1 NITRO_PC_PROMPTS=' 'off' '1' 'Experimental:' '' '' '1'
-    Test-DryRun ("control_scheme = pc_mixed"+[Environment]::NewLine+"keyboard_profile = custom") 'pc_mixed' 'keyboard' 'NITRO_PC_GAMEPAD=1 NITRO_WII_CLASSIC=0 NITRO_PC_NUNCHUK=1 NITRO_PC_PROMPTS=' 'off' '1' 'Experimental:' '' '' '1'
+    $defaultMap='1223456767|L'
+    $p2Map='2123457667|R'
+    Save-NitroPadConfig (Get-NitroPlayerPadPath $root 2) @{art='ps4';map=$p2Map}
+    $mixedMaps=@{2=$p2Map;3=$defaultMap;4=$defaultMap}
+    $localMaps=@{1=$defaultMap;2=$p2Map;3=$defaultMap;4=$defaultMap}
+    Test-DryRun 'control_scheme = pc_mixed' 'pc_mixed' 'keyboard' 'NITRO_PC_GAMEPAD=1 NITRO_WII_CLASSIC=0 NITRO_PC_NUNCHUK=1 NITRO_PC_PROMPTS=' 'off' '1' 'Experimental:' '' '' '1' $mixedMaps
+    Test-DryRun ("control_scheme = pc_mixed"+[Environment]::NewLine+"keyboard_profile = custom") 'pc_mixed' 'keyboard' 'NITRO_PC_GAMEPAD=1 NITRO_WII_CLASSIC=0 NITRO_PC_NUNCHUK=1 NITRO_PC_PROMPTS=' 'off' '1' 'Experimental:' '' '' '1' $mixedMaps
+    Test-DryRun 'control_scheme = pc_local' 'pc_local' 'pad' 'NITRO_PC_GAMEPAD=1' 'off' '0' 'Local controller multiplayer' '' '' '0' $localMaps
     Test-DryRun 'control_scheme = xbox' 'xbox' 'pad' 'NITRO_PC_GAMEPAD=1' 'xbox'
-    Write-Host 'NITRO_SCHEMES_TEST passed all 44 input plans, custom bindings, detection and twenty launcher dry runs'
+    $badPath=Get-NitroPlayerPadPath $root 3
+    [IO.File]::WriteAllText($badPath,'bad')
+    $rejected=$false
+    try {[void](Get-NitroPlayerPadMaps $root 'pc_local')} catch {$rejected=$true}
+    if(-not $rejected){throw 'Invalid player map accepted'}
+    if((Get-NitroPlayerPadMaps $root 'xbox').Count -ne 0){throw 'Fixed mode read multiplayer file'}
+    Write-Host 'NITRO_SCHEMES_TEST passed 48 input plans, separate player maps, detection and 21 launcher dry runs'
 } finally {
-    foreach ($name in @('NITRO_PC_NITRO_DIRECT','NITRO_PC_NITRO_GESTURE','NITRO_PC_ART','NITRO_PC_CUSTOM_ART','NITRO_PC_PAD_MAP','NITRO_PC_MIXED')) { [Environment]::SetEnvironmentVariable($name,$originalEnvironment[$name],'Process') }
+    foreach ($name in @('NITRO_PC_NITRO_DIRECT','NITRO_PC_NITRO_GESTURE','NITRO_PC_ART','NITRO_PC_CUSTOM_ART','NITRO_PC_PAD_MAP','NITRO_PC_MIXED','NITRO_PC_PAD_MAP_P1','NITRO_PC_PAD_MAP_P2','NITRO_PC_PAD_MAP_P3','NITRO_PC_PAD_MAP_P4')) { [Environment]::SetEnvironmentVariable($name,$originalEnvironment[$name],'Process') }
     Remove-Item -LiteralPath $root -Recurse -Force
 }

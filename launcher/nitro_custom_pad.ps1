@@ -32,15 +32,16 @@ function Get-NitroPadEditorConfig([string]$path,[string]$preset) {
     if ($preset -ceq 'ps4') { $config.art='ps4' }
     return $config
 }
-function Edit-NitroPadConfig($owner,[string]$path,[string]$preset='pc_custom',[string]$helper='',[string]$runtimeBin='') {
+function Edit-NitroPadConfig($owner,[string]$path,[string]$preset='pc_custom',[string]$helper='',[string]$runtimeBin='',[int]$player=0) {
     $config=Get-NitroPadEditorConfig $path $preset
     $dialog=New-Object Windows.Forms.Form
-    $dialog.Text='Nitro - custom controller bindings'
+    $dialog.Text=if($player -gt 0){"Nitro - Player $player controller bindings"}else{'Nitro - custom controller bindings'}
     $dialog.StartPosition='CenterParent'
     $dialog.ClientSize=New-Object Drawing.Size(520,570)
     $dialog.AutoScroll=$true
     $tip=New-Object Windows.Forms.Label
     $tip.Text='Choose an action for each physical input. Accept/pickup and Back/nitro share guest actions. Triggers preserve analog travel for pedals. D-pad remains fixed.'
+    if ($player -gt 0) { $tip.Text='These bindings follow the player channel, not the physical device. Shared multiplayer artwork remains original; the artwork selection is not used in this mode.' }
     $tip.Location=New-Object Drawing.Point(12,10)
     $tip.Size=New-Object Drawing.Size(490,48)
     $dialog.Controls.Add($tip)
@@ -61,6 +62,7 @@ function Edit-NitroPadConfig($owner,[string]$path,[string]$preset='pc_custom',[s
         $fields+= $field
         $dialog.Controls.Add($label);$dialog.Controls.Add($field)
     }
+    if ($player -gt 0) { $fields[11].Enabled=$false }
     $captureAction=New-Object Windows.Forms.ComboBox
     $captureAction.DropDownStyle='DropDownList'
     $captureAction.Location=New-Object Drawing.Point(12,433)
@@ -108,4 +110,51 @@ function Edit-NitroPadConfig($owner,[string]$path,[string]$preset='pc_custom',[s
         }
         return $false
     } finally {$dialog.Dispose()}
+}
+
+# Each slot is saved separately from the single-player custom controller.
+function Get-NitroPlayerPadPath([string]$root,[int]$player) {
+    if ($player -lt 1 -or $player -gt 4) {throw 'Invalid player slot.'}
+    return (Join-Path $root "nitro_pad_p$player.txt")
+}
+function Get-NitroPlayerPadMaps([string]$root,[string]$scheme) {
+    $out=@{}
+    if ($scheme -cnotin @('pc_mixed','pc_local')) {return $out}
+    $first=if($scheme -ceq 'pc_mixed'){2}else{1}
+    for($i=$first;$i -le 4;$i++) {
+        $path=Get-NitroPlayerPadPath $root $i
+        $profile=Read-NitroPadConfig $path
+        $out[$i]=$profile.map
+    }
+    return $out
+}
+function Edit-NitroPlayerPad($owner,[string]$root,[string]$scheme,[string]$helper,[string]$runtimeBin) {
+    $first=if($scheme -ceq 'pc_mixed'){2}else{1}
+    $dialog=New-Object Windows.Forms.Form
+    $dialog.Text='Nitro - player controller profiles'
+    $dialog.StartPosition='CenterParent'
+    $dialog.ClientSize=New-Object Drawing.Size(420,155)
+    $note=New-Object Windows.Forms.Label
+    $note.Text='Select a guest player slot. Controllers occupy slots in connection order; profiles follow slots, not device IDs.'
+    $note.Location=New-Object Drawing.Point(12,10)
+    $note.Size=New-Object Drawing.Size(395,50)
+    $dialog.Controls.Add($note)
+    $choice=New-Object Windows.Forms.ComboBox
+    $choice.DropDownStyle='DropDownList'
+    $choice.Location=New-Object Drawing.Point(12,65)
+    $choice.Size=New-Object Drawing.Size(395,25)
+    for($i=$first;$i -le 4;$i++){[void]$choice.Items.Add("Player $i")}
+    $choice.SelectedIndex=0
+    $dialog.Controls.Add($choice)
+    $ok=New-Object Windows.Forms.Button
+    $ok.Text='Edit selected player'
+    $ok.Location=New-Object Drawing.Point(235,105)
+    $ok.Size=New-Object Drawing.Size(172,33)
+    $ok.DialogResult=[Windows.Forms.DialogResult]::OK
+    $dialog.Controls.Add($ok)
+    try {
+        if($dialog.ShowDialog($owner) -ne [Windows.Forms.DialogResult]::OK){return}
+        $player=$first+$choice.SelectedIndex
+    } finally {$dialog.Dispose()}
+    [void](Edit-NitroPadConfig $owner (Get-NitroPlayerPadPath $root $player) 'pc_custom' $helper $runtimeBin $player)
 }

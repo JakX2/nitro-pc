@@ -111,6 +111,10 @@ function Set-LaunchEnvironment($settings) {
     # Explicit PC artwork selection, no override for generic or original Wii devices.
     $env:NITRO_PC_ART = 'off'
     [Environment]::SetEnvironmentVariable('NITRO_PC_PAD_MAP',$null,'Process')
+    $playerMaps=Get-NitroPlayerPadMaps $Root $settings.control_scheme
+    for($i=1;$i -le 4;$i++) {
+        [Environment]::SetEnvironmentVariable("NITRO_PC_PAD_MAP_P$i",$playerMaps[$i],'Process')
+    }
     [Environment]::SetEnvironmentVariable('NITRO_PC_CUSTOM_ART',$null,'Process')
     if ($settings.control_scheme -ceq 'pc_custom') {
         $padConfig=Read-NitroPadConfig $customPad
@@ -188,6 +192,7 @@ if ($DryRun) {
     Write-Output "NITRO_PC_CUSTOM_ART=$env:NITRO_PC_CUSTOM_ART"
     Write-Output "NITRO_PC_PAD_MAP=$env:NITRO_PC_PAD_MAP"
     Write-Output "NITRO_PC_MIXED=$env:NITRO_PC_MIXED"
+    for($i=1;$i -le 4;$i++) { Write-Output ("NITRO_PC_PAD_MAP_P$i="+[Environment]::GetEnvironmentVariable("NITRO_PC_PAD_MAP_P$i",'Process')) }
     Write-Output ('Controls: ' + (Get-NitroSchemeNote $values.control_scheme $values.keyboard_profile))
     exit 0
 }
@@ -327,6 +332,7 @@ function Update-InputNote {
     $id = Get-NitroSchemeId ([string]$controls['control_scheme'].SelectedItem)
     $note.Text = Get-NitroSchemeNote $id ([string]$controls['keyboard_profile'].SelectedItem)
     $controls['keyboard_profile'].Enabled = ($id -cin @('keyboard','pc_detect','pc_mixed'))
+    if ($null -ne $playerEdit) { $playerEdit.Enabled=($id -cin @('pc_mixed','pc_local')) }
     if ($null -ne $edit) {
         $edit.Enabled = ($id -cin @('keyboard','pc_detect','pc_mixed','pc_custom','xbox','ps4','pc_auto'))
         $edit.Text = if ($id -cin @('keyboard','pc_detect','pc_mixed')) {'Edit key bindings'} else {'Edit pad bindings'}
@@ -377,6 +383,20 @@ $edit.Add_Click({
     } catch { [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Launcher error') }
 })
 $form.Controls.Add($edit)
+$playerEdit=New-Object Windows.Forms.Button
+$playerEdit.Text='Player pad bindings'
+$playerEdit.Location=New-Object Drawing.Point(18,620)
+$playerEdit.Size=New-Object Drawing.Size(205,40)
+$playerEdit.Add_Click({
+    try {
+        if ($null -ne $script:gameProcess -and -not $script:gameProcess.HasExited) {throw 'Close Nitro before editing player bindings.'}
+        $id=Get-NitroSchemeId ([string]$controls['control_scheme'].SelectedItem)
+        if ($id -cnotin @('pc_mixed','pc_local')) {return}
+        $helper=Join-Path ([IO.Path]::GetDirectoryName($exe)) 'nitro-pad-capture.exe'
+        Edit-NitroPlayerPad $form $Root $id $helper $RuntimeBin
+    } catch { [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Player bindings') }
+})
+$form.Controls.Add($playerEdit)
 Update-InputNote
 $logs = New-Object Windows.Forms.Button
 $logs.Text = 'Open logs'

@@ -15,9 +15,16 @@ string(FIND "${_pad_text}" "${_pad_anchor}" _pad_pos)
 if(_pad_pos EQUAL -1 OR _pad_text MATCHES "nitro_pc_gamepad::sample")
   message(FATAL_ERROR "Nitro: unexpected gamepad input anchor")
 endif()
-string(REPLACE "${_pad_anchor}" [=[ClassicState classic_from_pad(SDL_Gamepad* g) {
+string(REPLACE "${_pad_anchor}" [=[ClassicState classic_from_pad(SDL_Gamepad* g, int chan) {
     static const char* pc_pad = std::getenv("NITRO_PC_GAMEPAD");
-    if (pc_pad && !std::strcmp(pc_pad,"1")) return nitro_pc_gamepad::sample(g,dead_zone);]=] _pad_text "${_pad_text}")
+    if (pc_pad && !std::strcmp(pc_pad,"1")) return nitro_pc_gamepad::sample(g,dead_zone,nitro_pad_bindings::for_channel(chan));]=] _pad_text "${_pad_text}")
+# Pass the guest channel at the sole sampling call site.
+set(_channel_anchor "classic_from_pad(chan_pad[i])")
+string(FIND "${_pad_text}" "${_channel_anchor}" _channel_pos)
+if(_channel_pos EQUAL -1)
+  message(FATAL_ERROR "Nitro: missing per-channel gamepad sampling anchor")
+endif()
+string(REPLACE "${_channel_anchor}" "classic_from_pad(chan_pad[i],i)" _pad_text "${_pad_text}")
 # Reuse Undercover's post-merge HOME filter. Existing owner key files are
 # not rewritten; even a stale HOME assignment or SDL Guide is suppressed.
 set(_home_anchor [=[    update_rumble();

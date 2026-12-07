@@ -30,6 +30,20 @@ inline const Map& active() {
     static const Map m=[] { Map out; parse(std::getenv("NITRO_PC_PAD_MAP"),out); return out; }();
     return m;
 }
+// Player slots are Wii guest channels, not persistent USB device identities.
+inline const Map& for_channel(int chan) {
+    static const std::array<Map,4> maps=[] {
+        std::array<Map,4> out;
+        const char* names[]={"NITRO_PC_PAD_MAP_P1","NITRO_PC_PAD_MAP_P2",
+                             "NITRO_PC_PAD_MAP_P3","NITRO_PC_PAD_MAP_P4"};
+        for(unsigned i=0;i<out.size();++i) {
+            out[i]=active();
+            parse(std::getenv(names[i]),out[i]);
+        }
+        return out;
+    }();
+    return chan>=0&&chan<4?maps[unsigned(chan)]:active();
+}
 // Prefer analog pedals for gas/brake; otherwise choose first assigned position.
 inline int primary(const Map& m,Action action) {
     if(action==Gas||action==Brake)

@@ -252,3 +252,28 @@ one controller before Play, enter multiplayer, and verify separate
 sign-in, steering, braking, nitro, pause and reconnect behavior. Then
 try two pads. In all-controller mode, test two pads independently as
 well. No successful Windows split-screen session is claimed yet.
+
+## Per-player local multiplayer bindings
+
+Select Controllers (local multiplayer) for up to four gamepads, or
+Keyboard + controllers (experimental multiplayer) for keyboard P1
+and controller P2-P4. Player pad bindings opens the existing editor
+for the selected guest slot. Profiles live in nitro_pad_p1.txt through
+nitro_pad_p4.txt; missing files use default bindings. Invalid saved
+profiles stop multiplayer startup, rather than silently assigning wrong
+controls. The launcher clears all per-player overrides for other
+schemes, and never reads the single-player custom file in multiplayer.
+Each channel's map controls button actions, triggers and steering stick.
+
+The profiles follow guest slots, not a persistent USB device identity:
+connect devices in the desired order. Reconnection uses the first free
+slot, as in upstream WiiKit. Artwork selection is disabled in the
+player editor because the retail shared artwork cannot represent
+different mappings at once. Physical capture still accepts input
+from any connected pad and only edits the selected slot. This does
+not reserve a device or implement per-player in-game glyphs.
+
+CI exercises two real SDL virtual gamepads with different maps,
+independent inputs and disconnects, and validates profile loading
+and launch environment isolation. Actual split-screen races still
+require Windows gameplay verification.
