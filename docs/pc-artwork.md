@@ -168,3 +168,21 @@ Windows in-game appearance still require owner validation.
 Custom PC gamepad artwork uses the same validated physical-button map as
 input. See [custom gamepad bindings](pc-gamepad.md#custom-pc-gamepad)
 for supported slots, primary labels and limitations.
+
+## Pause, Minus and steering indicators
+
+The previously verified shared WiiText plus/minus slots now show
+Menu/View or OPT/SHR for fixed Xbox/PS4 profiles and the assigned
+primary input in custom gamepad mode. A remapped face button or trigger
+uses its own symbol; an unassigned Minus shows a dash. The custom
+controller diagram has a contrasting ring around the selected steering
+stick in both StateManager and GLOBALB. Fixed controller diagrams are
+unchanged. No new archive offsets were inferred. Other shared glyphs
+and right-stick instructional text are not rewritten; the ring is an
+indicator, not a new game action. Original Wii modes remain unchanged.
+
+Synthetic asset-free tests compare the real patch helper output at all
+six known WiiText slots against separately encoded expected bytes,
+including untouched areas, and verify that the stick indicator only
+changes pixels within its bounding box. Full private archive and Windows
+visual testing are still needed.

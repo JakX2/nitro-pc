@@ -119,3 +119,19 @@ If necessary select original and restart. Original settings and
 original game assets are retained. The older executable backup is
 also available. Don't ship the generated English asset or original
 game binaries.
+
+## Physical keyboard capture
+
+Each custom keyboard row has a Set key button. The modal WinForms
+capture reads Windows physical scan codes and converts them to the
+SDL scancode names used by the pinned runtime. It distinguishes arrows
+from numpad keys, left/right modifiers and main/numpad Enter. Escape
+cancels; unsupported keys do not alter the field. Set key replaces the
+row's bindings except for mandatory menu aliases on A/B; manually type
+comma-separated alternate keys and mouse buttons when needed. Duplicate
+and required-key validation still runs before saving. The capture is
+active only while the modal dialog has focus, and its message filter
+is removed on exit. Keyboard layouts that generate synthetic modifier
+events (e.g. AltGr) can require manual entry. Automated tests compile
+the helper and check every supported non-mouse SDL name plus alias
+preservation. Interactive Windows capture has not been tested here.

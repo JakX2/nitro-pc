@@ -89,7 +89,13 @@ try {
     $rejected=$false
     try { [void](Convert-NitroPadConfig 'xbox:0000000000|L') } catch { $rejected=$true }
     if (-not $rejected) { throw 'Incomplete custom mapping accepted' }
-    Write-Host 'NITRO_SCHEMES_TEST passed all 36 input plans, custom pad validation and fifteen launcher dry runs'
+    $fixedPS4=Get-NitroPadEditorConfig $padPath 'ps4'
+    $fixedXbox=Get-NitroPadEditorConfig $padPath 'xbox'
+    $savedPad=Get-NitroPadEditorConfig $padPath 'pc_custom'
+    if ($fixedPS4.art -cne 'ps4' -or $fixedPS4.map -cne '1223456767|L' -or
+        $fixedXbox.art -cne 'xbox' -or $fixedXbox.map -cne '1223456767|L' -or
+        $savedPad.art -cne 'ps4' -or $savedPad.map -cne '2123457667|R') { throw 'Incorrect custom pad editor starting profile' }
+    Write-Host 'NITRO_SCHEMES_TEST passed all 36 input plans, custom pad validation, editor selection and fifteen launcher dry runs'
 } finally {
     foreach ($name in @('NITRO_PC_NITRO_DIRECT','NITRO_PC_NITRO_GESTURE','NITRO_PC_ART','NITRO_PC_CUSTOM_ART','NITRO_PC_PAD_MAP')) { [Environment]::SetEnvironmentVariable($name,$originalEnvironment[$name],'Process') }
     Remove-Item -LiteralPath $root -Recurse -Force

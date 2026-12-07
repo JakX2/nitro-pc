@@ -25,8 +25,14 @@ function Save-NitroPadConfig([string]$path,$config) {
         else { [IO.File]::Move($tmp,$path) }
     } finally { if ([IO.File]::Exists($tmp)) { [IO.File]::Delete($tmp) } }
 }
-function Edit-NitroPadConfig($owner,[string]$path) {
-    $config=Read-NitroPadConfig $path
+function Get-NitroPadEditorConfig([string]$path,[string]$preset) {
+    if ($preset -ceq 'pc_custom') { return (Read-NitroPadConfig $path) }
+    $config=Get-NitroDefaultPad
+    if ($preset -ceq 'ps4') { $config.art='ps4' }
+    return $config
+}
+function Edit-NitroPadConfig($owner,[string]$path,[string]$preset='pc_custom') {
+    $config=Get-NitroPadEditorConfig $path $preset
     $dialog=New-Object Windows.Forms.Form
     $dialog.Text='Nitro - custom controller bindings'
     $dialog.StartPosition='CenterParent'

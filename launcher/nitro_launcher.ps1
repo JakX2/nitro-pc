@@ -344,7 +344,7 @@ $edit.Add_Click({
     try {
         $id=Get-NitroSchemeId ([string]$controls['control_scheme'].SelectedItem)
         if ($id -cin @('pc_custom','xbox','ps4','pc_auto')) {
-            if (Edit-NitroPadConfig $form $customPad) { $controls['control_scheme'].SelectedItem=$script:nitroSchemes['pc_custom'] }
+            if (Edit-NitroPadConfig $form $customPad $id) { $controls['control_scheme'].SelectedItem=$script:nitroSchemes['pc_custom'] }
             return
         }
         $profile = [string]$controls['keyboard_profile'].SelectedItem

@@ -129,7 +129,18 @@ function Save-NitroCustomKeys([string]$path,$map,[string]$templatePath) {
         else { [IO.File]::Move($tmp,$path) }
     } finally { if ([IO.File]::Exists($tmp)) { [IO.File]::Delete($tmp) } }
 }
+# Capture changes the primary binding; retain the required menu aliases.
+function Get-NitroCapturedBinding([string]$control,[string]$name) {
+    if ($control -cnotin $script:nitroBindingLabels.Keys -or $name -cnotin @(Get-NitroBindingNames)) { throw 'Unsupported captured binding.' }
+    if ($name -cin @('Return','Backspace','Mouse Left','Mouse Right')) { throw 'That key is reserved as a menu alias. Choose another primary key.' }
+    if ($control -ceq 'A') { return "$name, Return, Mouse Left" }
+    if ($control -ceq 'B') { return "$name, Backspace, Mouse Right" }
+    return $name
+}
 function Edit-NitroCustomKeys($owner,[string]$path,[string]$arrow,[string]$wasd,[string]$preset) {
+    if (-not ('NitroKeyCapture' -as [type])) {
+        Add-Type -Path (Join-Path $PSScriptRoot 'NitroKeyCapture.cs') -ReferencedAssemblies @('System.Windows.Forms.dll','System.Drawing.dll')
+    }
     $source=if ($preset -ceq 'custom' -and [IO.File]::Exists($path)) { $path } elseif ($preset -ceq 'wasd') { $wasd } else { $arrow }
     try { $map=Read-NitroBindings $source }
     catch {
@@ -139,12 +150,12 @@ function Edit-NitroCustomKeys($owner,[string]$path,[string]$arrow,[string]$wasd,
     $dialog=New-Object Windows.Forms.Form
     $dialog.Text='Nitro - custom keyboard bindings'
     $dialog.StartPosition='CenterParent'
-    $dialog.ClientSize=New-Object Drawing.Size(590,([Math]::Min(780,[Math]::Max(300,[Windows.Forms.Screen]::PrimaryScreen.WorkingArea.Height-100))))
+    $dialog.ClientSize=New-Object Drawing.Size(680,([Math]::Min(780,[Math]::Max(300,[Windows.Forms.Screen]::PrimaryScreen.WorkingArea.Height-100))))
     $dialog.AutoScroll=$true
     $tip=New-Object Windows.Forms.Label
-    $tip.Text='Type SDL key names, separated by commas for alternate keys. Blank means unbound. Escape and F-keys are reserved. Supported PC artwork shows primary keys after restart; other prompts may remain original.'
+    $tip.Text='Set key captures a physical keyboard key and replaces the primary binding. Type comma-separated alternate keys or mouse buttons manually. Blank means unbound. Escape and F-keys are reserved.'
     $tip.Location=New-Object Drawing.Point(12,12)
-    $tip.Size=New-Object Drawing.Size(550,48)
+    $tip.Size=New-Object Drawing.Size(640,48)
     $dialog.Controls.Add($tip)
     $fields=@{}
     $y=68
@@ -160,6 +171,21 @@ function Edit-NitroCustomKeys($owner,[string]$path,[string]$arrow,[string]$wasd,
         $field.MaxLength=160
         $fields[$key]=$field
         $dialog.Controls.Add($label);$dialog.Controls.Add($field)
+        $capture=New-Object Windows.Forms.Button
+        $capture.Text='Set key'
+        $capture.Location=New-Object Drawing.Point(560,$y)
+        $capture.Size=New-Object Drawing.Size(90,25)
+        $capture.Tag=[pscustomobject]@{Control=$key;Field=$field;Owner=$dialog}
+        $capture.Add_Click({
+            param($sender,$event)
+            try {
+                $name=[NitroKeyCapture]::Capture($sender.Tag.Owner)
+                if ($name) { $sender.Tag.Field.Text=Get-NitroCapturedBinding $sender.Tag.Control $name }
+            } catch {
+                [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Key capture')
+            }
+        })
+        $dialog.Controls.Add($capture)
         $y+=30
     }
     $hint=New-Object Windows.Forms.Button

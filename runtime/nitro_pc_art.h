@@ -95,7 +95,7 @@ struct Canvas {
         else letter(c,x,y,r>=8?3:r>=5?2:1,gray);
     }
 };
-inline Canvas controller(bool ps) {
+inline Canvas controller(bool ps,int steering=0) {
     Canvas c(128,128);
     // White/gray, front-facing silhouette matching the original UI's art style.
     c.rect(23,37,82,52,17,175); c.ellipse(32,74,22,32,175);c.ellipse(96,74,22,32,175);
@@ -108,8 +108,11 @@ inline Canvas controller(bool ps) {
         c.ellipse(64,43,7,7,95);c.symbol('x',64,43,3,240);
         c.rect(51,55,7,5,2,95);c.rect(70,55,7,5,2,95);
     }
-    auto stick=[&](int x,int y){c.ellipse(x,y,11,11,100);c.ellipse(x,y,8,8,50);c.ellipse(x,y,5,5,80);};
-    stick(ps?47:34,ps?76:49);stick(81,76);
+    auto stick=[&](int x,int y,bool selected){
+        if(selected){c.ellipse(x,y,14,14,20);c.ellipse(x,y,12,12,255);}
+        c.ellipse(x,y,11,11,100);c.ellipse(x,y,8,8,50);c.ellipse(x,y,5,5,80);
+    };
+    stick(ps?47:34,ps?76:49,steering==1);stick(81,76,steering==2);
     int dx=ps?32:48,dy=ps?49:72;
     c.rect(dx-4,dy-12,9,25,2,85);c.rect(dx-12,dy-4,25,9,2,85);
     const int buttons[4][3]={{96,40,ps?'t':'Y'},{105,49,ps?'o':'B'},{96,58,ps?'x':'A'},{87,49,ps?'s':'X'}};
@@ -222,9 +225,10 @@ inline Canvas key_label(const std::string& label) {
     return c;
 }
 // Custom gamepad glyphs use the same physical-position map as input.
-inline Canvas pad_action(nitro_pad_bindings::Action action,bool ps) {
+inline Canvas pad_action(nitro_pad_bindings::Action action,bool ps,
+                         const nitro_pad_bindings::Map& mapping=nitro_pad_bindings::active()) {
     using namespace nitro_pad_bindings;
-    const int i=primary(active(),action);
+    const int i=primary(mapping,action);
     const char face_xbox[]={'A','B','X','Y'}, face_ps[]={'x','o','s','t'};
     if(i>=South&&i<=North)return glyph(ps?face_ps[i]:face_xbox[i],false);
     if(i==Start)return key_label(ps?"OPT":"MENU");
@@ -236,6 +240,23 @@ inline Canvas pad_action(nitro_pad_bindings::Action action,bool ps) {
     return key_label("-");
 }
 inline bool custom_pad() { nitro_pad_bindings::Map m; return nitro_pad_bindings::parse(std::getenv("NITRO_PC_PAD_MAP"),m); }
+inline Canvas pad_controller(bool ps) {
+    return controller(ps,custom_pad()?(nitro_pad_bindings::active().right_stick?2:1):0);
+}
+// These five shared WiiText slots were previously verified for A/B/Y and
+// keyboard minus/plus. Never infer additional texture offsets.
+inline bool patch_pad_glyphs(std::vector<uint8_t>& b,bool ps,
+                             const nitro_pad_bindings::Map& map,bool custom) {
+    using namespace nitro_pad_bindings;
+    if(!encode(b,0x3380,0x7780,pad_action(Pickup,ps,map))||
+       !encode(b,0x4b80,0xd180,pad_action(Nitro,ps,map))||
+       !encode(b,0x3580,0x7d80,pad_action(Look,ps,map))||
+       !encode(b,0x2780,0x5380,pad_action(Minus,ps,map))||
+       !encode(b,0x4180,0xa180,pad_action(Pause,ps,map)))return false;
+    // The guest Classic X bit is not forwarded by the PC mapper. Preserve
+    // its original slot for custom maps; fixed presets retain prior art.
+    return custom||encode(b,0x4580,0xbf80,glyph(ps?'s':'X',false));
+}
 inline std::string mode() {
     const char* m=std::getenv("NITRO_PC_ART");
     if(!m)return {};
@@ -271,7 +292,7 @@ inline bool prepare_diagrams(std::string path,std::vector<uint8_t> b,const std::
     const bool kb=m=="keyboard"||m=="custom";
     CustomArt custom;
     if(m=="custom"&&!custom_art(custom))return false;
-    if(!encode(b,kb?0x4f00:0x4b00,kb?0x55400:0x49400,kb?keyboard():controller(m=="ps4")))return false;
+    if(!encode(b,kb?0x4f00:0x4b00,kb?0x55400:0x49400,kb?keyboard():pad_controller(m=="ps4")))return false;
     diagrams={std::move(path),std::move(b)};return true;
 }
 inline bool prepare_glyphs(std::string path,std::vector<uint8_t> b,const std::string& m) {
@@ -287,17 +308,9 @@ inline bool prepare_glyphs(std::string path,std::vector<uint8_t> b,const std::st
         // Only known Remote A/B and plus/minus glyphs. Custom labels remain original.
         if(!put(0x4780,0xc580,'e')||!put(0x3780,0x8380,'b')||!put(0x2780,0x5380,'R')||!put(0x4180,0xa180,'T'))return false;
     }else{
-        bool ps=m=="ps4";
-        if(custom_pad()) {
-            using namespace nitro_pad_bindings;
-            if(!encode(b,0x3380,0x7780,pad_action(Pickup,ps))||
-               !encode(b,0x4b80,0xd180,pad_action(Nitro,ps))||
-               !encode(b,0x3580,0x7d80,pad_action(Look,ps)))return false;
-            glyphs={std::move(path),std::move(b)};return true;
-        }
-        // Known Classic a/b/x/y glyphs. Original Wii-only glyphs untouched.
-        if(!put(0x3380,0x7780,ps?'x':'A')||!put(0x4b80,0xd180,ps?'o':'B')||
-           !put(0x4580,0xbf80,ps?'s':'X')||!put(0x3580,0x7d80,ps?'t':'Y'))return false;
+        const bool custom=custom_pad();
+        const nitro_pad_bindings::Map defaults;
+        if(!patch_pad_glyphs(b,m=="ps4",custom?nitro_pad_bindings::active():defaults,custom))return false;
     }
     glyphs={std::move(path),std::move(b)};return true;
 }
