@@ -20,7 +20,7 @@ class Build(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name)
+        self.root = Path(tmp.name).resolve()
         self.disc = self.root/'disc'
         self.wiikit = self.root/'wiikit'
         self.work = self.root/'build-release'
