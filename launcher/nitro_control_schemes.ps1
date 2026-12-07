@@ -5,6 +5,7 @@ $script:nitroSchemes = [ordered]@{
     xbox = 'Xbox controller'
     ps4 = 'PS4 / DualShock 4 controller'
     pc_auto = 'Generic PC gamepad'
+    pc_custom = 'Custom PC gamepad'
     wii_classic = 'Wii Classic Controller (SDL adapter)'
     wii_remote = 'Wii Remote (keyboard/mouse emulation)'
     wii_nunchuk = 'Wii Remote + Nunchuk (emulation)'
@@ -36,7 +37,7 @@ function Get-NitroInputPlan([string]$scheme,[string]$profile) {
                 if ($profile -cin @('arrows','wasd')) { $plan.prompts = $profile }
             }
         }
-        { $_ -cin @('xbox','ps4','pc_auto') } {
+        { $_ -cin @('xbox','ps4','pc_auto','pc_custom') } {
             $plan.input = 'pad'; $plan.pc_gamepad = '1'
         }
         'wii_classic' {
@@ -56,6 +57,7 @@ function Get-NitroSchemeNote([string]$scheme,[string]$profile='original') {
     switch -CaseSensitive ($scheme) {
         'xbox' { return 'Xbox: left stick steer; RT/LT gas/brake; A accept/pickup; B back/nitro; X nitro; Y look back; Menu pause. Connect before Play. PC artwork is experimental; original assets are fallback.' }
         'ps4' { return 'PS4: left stick steer; R2/L2 gas/brake; Cross accept/pickup; Circle back/nitro; Square nitro; Triangle look back; Options pause. Connect before Play. PC artwork is experimental; original assets are fallback.' }
+        'pc_custom' { return 'Custom controller: Edit pad bindings to configure buttons, pedals, steering stick and Xbox/PS4 artwork. D-pad is fixed. Accept/pickup and Back/nitro share guest actions.' }
         'pc_auto' { return 'Generic SDL gamepad: same positional mapping as Xbox/PS4. Connect before Play. Original Classic artwork remains.' }
         'wii_classic' { return 'Original Classic mapping via compatible SDL adapter: original face-button positions, L/R shoulders for gas/brake, original artwork. Physical Wii hardware not yet tested.' }
         'wii_remote' { return 'Original Wii Remote emulation using keys.txt and the mouse. Physical Wiimote motion/IR is not implemented. Original Wii artwork remains.' }

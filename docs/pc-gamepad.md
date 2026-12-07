@@ -137,3 +137,39 @@ harness uses actual pinned WiiKit headers and SDL3 (no fabricated guest
 structs). CI builds SDL 3.2.30 from commit
 f5e5f6588921eed3d7d048ce43d9eb1ff0da0ffc and runs the input and startup
 helper tests. This is not a physical controller or Windows race test.
+
+## Custom PC gamepad
+
+Choose Custom PC gamepad in the launcher (or Edit pad bindings from
+Xbox, PS4 or Generic PC gamepad). Assign actions to ten physical
+positions: A/Cross, B/Circle, X/Square, Y/Triangle, Menu/Options,
+View/Share, LT/L2, RT/R2, LB/L1 and RB/R1. Choose left or right stick
+steering and Xbox or PS4 artwork. Accept/pickup and Back/nitro are
+shared original guest actions; this is not separate race/menu remapping.
+D-pad remains fixed. Multiple inputs can share an action; the maximum
+travel is used. Triggers preserve analog travel when mapped to pedals;
+other trigger actions use the existing 0.15 digital threshold. Required
+actions cannot be left without a binding.
+
+Saved profile: C:\Nitro\nitro_pad_custom.txt, separate from existing
+keyboard and launcher configuration. Missing profile uses the default
+mapping; editing saves atomically and preserves a backup. Fixed Xbox,
+PS4 and Generic schemes clear custom configuration on launch.
+All SDL controllers in the session use the same mapping. No per-player
+or live switching, axis inversion, stick-click bindings or physical
+press-to-bind capture yet.
+
+The custom map is validated independently by the launcher and native
+runtime. Known GLOBALB pickup/nitro/look-back/brake/gas glyphs and
+WiiText A/B/Y glyphs use that same map; analog pedals take priority
+when choosing their displayed input. Alternate bindings are not all
+displayed. Original shared/unverified glyphs, including X and
+plus/minus, remain unchanged in custom mode. The controller diagram
+is the selected physical style, not an annotated steering diagram.
+Custom pause/Minus labels and right-stick instructional text may
+still need in-game UI work. No original archive is edited.
+
+Tests cover native virtual-pad remapping and artwork correspondence,
+launcher validation, saved profile reload and fixed-profile isolation.
+Physical controller gameplay and actual Windows artwork remain owner
+test requirements.

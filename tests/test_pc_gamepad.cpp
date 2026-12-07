@@ -40,5 +40,30 @@ int main(){
     // Simultaneous steering, gas, brake, and nitro are allowed.
     axis(SDL_GAMEPAD_AXIS_LEFTX,-32768); btn(SDL_GAMEPAD_BUTTON_EAST,true);
     s=sample(); assert(s.lx<-.99f && (s.buttons&0x2240)==0x2240);
+    // Custom mapping swaps A/B, LT/RT and steering stick. Alternate buttons
+    // are still OR'd and analog pedals preserve full travel.
+    using namespace nitro_pad_bindings;
+    Map mapping;
+    assert(parse("2123457667|R",mapping));
+    assert(primary(mapping,Gas)==LT && primary(mapping,Brake)==RT);
+    assert(primary(mapping,Pickup)==East && primary(mapping,Nitro)==South);
+    assert(!parse("0000000000|L",mapping));
+    assert(!parse("2123457669|R",mapping));
+    assert(!parse("2123457667|X",mapping));
+    assert(mapping.right_stick && mapping.actions[South]==Nitro);
+    btn(SDL_GAMEPAD_BUTTON_EAST,false);
+    axis(SDL_GAMEPAD_AXIS_LEFT_TRIGGER,-32768); axis(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER,-32768);
+    axis(SDL_GAMEPAD_AXIS_LEFTX,0); axis(SDL_GAMEPAD_AXIS_RIGHTX,32767);
+    SDL_UpdateJoysticks();
+    auto custom=[&](){SDL_UpdateJoysticks();return nitro_pc_gamepad::sample(g,.15f,mapping);};
+    s=custom();assert(s.buttons==0 && s.lx>.99f && s.rx==0);
+    btn(SDL_GAMEPAD_BUTTON_SOUTH,true);assert(custom().buttons==0x40);
+    btn(SDL_GAMEPAD_BUTTON_EAST,true);assert(custom().buttons==0x50);
+    btn(SDL_GAMEPAD_BUTTON_SOUTH,false);assert(custom().buttons==0x10);
+    btn(SDL_GAMEPAD_BUTTON_EAST,false);
+    axis(SDL_GAMEPAD_AXIS_LEFT_TRIGGER,0);s=custom();assert(s.rt>.49f&&s.rt<.51f&&(s.buttons&0x200)&&s.lt==0);
+    axis(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER,32767);s=custom();assert(s.lt==1.0f&&(s.buttons&0x2000));
+    btn(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER,true);assert(custom().rt==1.0f);
+    btn(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER,false);assert(custom().rt<.51f);
     assert(SDL_DetachVirtualJoystick(id));assert(!sample().connected); SDL_CloseGamepad(g);SDL_Quit();puts("Nitro SDL virtual gamepad: passed 12 button mappings, release, triggers, sticks, disconnect");
 }

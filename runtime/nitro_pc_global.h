@@ -100,6 +100,15 @@ inline bool apply(uint8_t* data,size_t size,const std::string& mode,bool wasd) {
             put(0x259e00,0x25fe00,key('Q')); // L1 = Nunchuk C
     }
     const bool ps=mode=="ps4";
+    if(nitro_pc_art::custom_pad()) {
+        using namespace nitro_pad_bindings;
+        return put(0x10680,0x1ad780,nitro_pc_art::controller(ps),8)&&
+            put(0x25ea00,0x27f300,nitro_pc_art::pad_action(Pickup,ps))&&
+            put(0x25ec00,0x27f600,nitro_pc_art::pad_action(Nitro,ps))&&
+            put(0x25f400,0x280200,nitro_pc_art::pad_action(Look,ps))&&
+            put(0x25ee00,0x27f900,nitro_pc_art::pad_action(Brake,ps))&&
+            put(0x25f000,0x27fc00,nitro_pc_art::pad_action(Gas,ps));
+    }
     return put(0x10680,0x1ad780,nitro_pc_art::controller(ps),8)&&
         put(0x25ea00,0x27f300,nitro_pc_art::glyph(ps?'x':'A',false))&&
         put(0x25ec00,0x27f600,nitro_pc_art::glyph(ps?'o':'B',false))&&

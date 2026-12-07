@@ -164,3 +164,7 @@ artwork falls back on invalid serialization or archive fingerprints.
 Asset-free CI covers the custom serialization, keycap generation and
 both texture encoder boundaries. Actual retail asset matching and
 Windows in-game appearance still require owner validation.
+
+Custom PC gamepad artwork uses the same validated physical-button map as
+input. See [custom gamepad bindings](pc-gamepad.md#custom-pc-gamepad)
+for supported slots, primary labels and limitations.

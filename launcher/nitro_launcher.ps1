@@ -12,6 +12,8 @@ $disc = Join-Path $Root 'nitro unpacked'
 $symbols = Join-Path $Root 'build-release\generated\symbols.tsv'
 $keys = Join-Path $Root 'keys.txt'
 $customKeys = Join-Path $Root 'nitro_keys_custom.txt'
+$customPad = Join-Path $Root 'nitro_pad_custom.txt'
+. (Join-Path $PSScriptRoot 'nitro_custom_pad.ps1')
 $profileArrows = Join-Path $PSScriptRoot 'nitro_keys_arrows.txt'
 $profileWasd = Join-Path $PSScriptRoot 'nitro_keys_wasd.txt'
 . (Join-Path $PSScriptRoot 'nitro_custom_bindings.ps1')
@@ -107,8 +109,14 @@ function Set-LaunchEnvironment($settings) {
     if ($plan.prompts) { $env:NITRO_PC_PROMPTS = $plan.prompts }
     # Explicit PC artwork selection, no override for generic or original Wii devices.
     $env:NITRO_PC_ART = 'off'
+    [Environment]::SetEnvironmentVariable('NITRO_PC_PAD_MAP',$null,'Process')
     [Environment]::SetEnvironmentVariable('NITRO_PC_CUSTOM_ART',$null,'Process')
-    if ($settings.control_scheme -cin @('xbox','ps4')) { $env:NITRO_PC_ART = $settings.control_scheme }
+    if ($settings.control_scheme -ceq 'pc_custom') {
+        $padConfig=Read-NitroPadConfig $customPad
+        $env:NITRO_PC_PAD_MAP=$padConfig.map
+        $env:NITRO_PC_ART=$padConfig.art
+    }
+    elseif ($settings.control_scheme -cin @('xbox','ps4')) { $env:NITRO_PC_ART = $settings.control_scheme }
     elseif ($settings.control_scheme -ceq 'keyboard' -and $plan.prompts) { $env:NITRO_PC_ART = 'keyboard' }
     elseif ($settings.control_scheme -ceq 'keyboard' -and $plan.profile -ceq 'custom' -and [IO.File]::Exists($customKeys)) {
         $env:NITRO_PC_CUSTOM_ART = Get-NitroCustomArtwork (Read-NitroBindings $customKeys) ([IO.File]::ReadAllLines($profileArrows))
@@ -167,6 +175,7 @@ if ($DryRun) {
     Write-Output "control_scheme=$($values.control_scheme) NITRO_PC_GAMEPAD=$env:NITRO_PC_GAMEPAD NITRO_WII_CLASSIC=$env:NITRO_WII_CLASSIC NITRO_PC_NUNCHUK=$env:NITRO_PC_NUNCHUK NITRO_PC_PROMPTS=$env:NITRO_PC_PROMPTS"
     Write-Output "NITRO_PC_ART=$env:NITRO_PC_ART NITRO_PC_NITRO_DIRECT=$env:NITRO_PC_NITRO_DIRECT NITRO_PC_NITRO_GESTURE=$env:NITRO_PC_NITRO_GESTURE"
     Write-Output "NITRO_PC_CUSTOM_ART=$env:NITRO_PC_CUSTOM_ART"
+    Write-Output "NITRO_PC_PAD_MAP=$env:NITRO_PC_PAD_MAP"
     Write-Output ('Controls: ' + (Get-NitroSchemeNote $values.control_scheme $values.keyboard_profile))
     exit 0
 }
@@ -306,7 +315,10 @@ function Update-InputNote {
     $id = Get-NitroSchemeId ([string]$controls['control_scheme'].SelectedItem)
     $note.Text = Get-NitroSchemeNote $id ([string]$controls['keyboard_profile'].SelectedItem)
     $controls['keyboard_profile'].Enabled = ($id -ceq 'keyboard')
-    if ($null -ne $edit) { $edit.Enabled = ($id -ceq 'keyboard') }
+    if ($null -ne $edit) {
+        $edit.Enabled = ($id -cin @('keyboard','pc_custom','xbox','ps4','pc_auto'))
+        $edit.Text = if ($id -ceq 'keyboard') {'Edit key bindings'} else {'Edit pad bindings'}
+    }
 }
 Update-InputNote
 $controls['control_scheme'].Add_SelectedIndexChanged({ Update-InputNote })
@@ -330,6 +342,11 @@ $edit.Location = New-Object Drawing.Point(18,570)
 $edit.Size = New-Object Drawing.Size(154,34)
 $edit.Add_Click({
     try {
+        $id=Get-NitroSchemeId ([string]$controls['control_scheme'].SelectedItem)
+        if ($id -cin @('pc_custom','xbox','ps4','pc_auto')) {
+            if (Edit-NitroPadConfig $form $customPad) { $controls['control_scheme'].SelectedItem=$script:nitroSchemes['pc_custom'] }
+            return
+        }
         $profile = [string]$controls['keyboard_profile'].SelectedItem
         if ($profile -ceq 'original') {
             if (-not [IO.File]::Exists($keys)) {

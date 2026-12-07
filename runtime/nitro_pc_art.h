@@ -1,6 +1,7 @@
 #pragma once
 // Original procedural PC artwork for the verified retail Nitro texture slots.
 // No third-party artwork or original game data is distributed.
+#include "nitro_pad_bindings.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -220,6 +221,21 @@ inline Canvas key_label(const std::string& label) {
     }
     return c;
 }
+// Custom gamepad glyphs use the same physical-position map as input.
+inline Canvas pad_action(nitro_pad_bindings::Action action,bool ps) {
+    using namespace nitro_pad_bindings;
+    const int i=primary(active(),action);
+    const char face_xbox[]={'A','B','X','Y'}, face_ps[]={'x','o','s','t'};
+    if(i>=South&&i<=North)return glyph(ps?face_ps[i]:face_xbox[i],false);
+    if(i==Start)return key_label(ps?"OPT":"MENU");
+    if(i==Back)return key_label(ps?"SHR":"VIEW");
+    if(i==LT)return key_label(ps?"L2":"LT");
+    if(i==RT)return key_label(ps?"R2":"RT");
+    if(i==LB)return key_label(ps?"L1":"LB");
+    if(i==RB)return key_label(ps?"R1":"RB");
+    return key_label("-");
+}
+inline bool custom_pad() { nitro_pad_bindings::Map m; return nitro_pad_bindings::parse(std::getenv("NITRO_PC_PAD_MAP"),m); }
 inline std::string mode() {
     const char* m=std::getenv("NITRO_PC_ART");
     if(!m)return {};
@@ -272,6 +288,13 @@ inline bool prepare_glyphs(std::string path,std::vector<uint8_t> b,const std::st
         if(!put(0x4780,0xc580,'e')||!put(0x3780,0x8380,'b')||!put(0x2780,0x5380,'R')||!put(0x4180,0xa180,'T'))return false;
     }else{
         bool ps=m=="ps4";
+        if(custom_pad()) {
+            using namespace nitro_pad_bindings;
+            if(!encode(b,0x3380,0x7780,pad_action(Pickup,ps))||
+               !encode(b,0x4b80,0xd180,pad_action(Nitro,ps))||
+               !encode(b,0x3580,0x7d80,pad_action(Look,ps)))return false;
+            glyphs={std::move(path),std::move(b)};return true;
+        }
         // Known Classic a/b/x/y glyphs. Original Wii-only glyphs untouched.
         if(!put(0x3380,0x7780,ps?'x':'A')||!put(0x4b80,0xd180,ps?'o':'B')||
            !put(0x4580,0xbf80,ps?'s':'X')||!put(0x3580,0x7d80,ps?'t':'Y'))return false;
