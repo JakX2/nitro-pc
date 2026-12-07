@@ -64,3 +64,74 @@ The stderr startup log should print 'nitro input: PC artwork (keyboard)'
 pause screen. Original Wii modes should retain original graphics. If
 any art is wrong, use Generic PC gamepad or the previous keyboard build
 for comparisons, or set NITRO_PC_ART=off when launching directly.
+
+
+## Controls-screen GLOBALB follow-up
+
+Owner screenshots confirmed the earlier WiiText menu Enter/Backspace
+icons and English keyboard action text, but the Options/Controls
+screen still showed a Nunchuk and original A/B/Z/shake/C glyphs.
+
+The retail GLOBAL/GLOBALB.BUN file (3411740 bytes, SHA256
+223ebc98c1763dedceb4eb0c69fdc3806bd5e0a70082bf588e8f7c822f3d99cc)
+contains the named CTRL_NUNCHUK, CTRL_CLASSIC and action textures.
+Its first texture group uses 128x128 CI8 diagrams. The button group
+uses 32x32 CI4 textures; both have RGB5A3 palettes and no separate
+APT alpha texture. Original atlas entries were decoded and identified
+by name, offsets and their actual appearance, including the misleading
+names CROSS (Remote A), TRIANGLE (Remote B), R1 (Nunchuk Z) and
+L1 (Nunchuk C). The selected PC mode now replaces:
+
+- Arrows/WASD: CTRL_NUNCHUK with keyboard/mouse, A with Up/W, B
+  with Down/S, Z with E, shake with X, C with Q.
+- Xbox/PS4: CTRL_CLASSIC with the selected controller, Classic
+  A/B/X/Y with corresponding PC glyphs, Classic L/R with LT/RT or L2/R2.
+- Keyboard menu navigation: the exact verified WiiText DPAD slot
+  (palette 0x2d80, color 0x6580) becomes the I/J/K/L key cluster.
+
+The shared artwork follows the startup selection, not the current
+APT page. Other control diagrams browsed during a PC session may
+still reuse shared PC glyphs; original console profiles remain
+unmodified. These are fixed preset graphics, not context-aware or
+custom-key artwork. Original text/glyphs not explicitly mapped are
+preserved. The actual PC pad nitro alias still maps X/Square to
+Classic B; its B/Circle glyph is intentional.
+
+GLOBALB is also stored as GlobalB.lzc, a JDLZ v2 archive. Independent
+decompression verified it produces the raw BUN byte-for-byte.
+Both load routes are supported without recompression, disc layout
+changes or modification of owner files. The raw route uses a
+fingerprinted private read overlay. The compressed route preserves
+the retail JLZ function at 8022F700, captures its output address
+and applies the same overlay only after the native decoder returns
+the expected size. Destination is checked against mapped MEM1/MEM2,
+and the entire output fingerprint must match. The translated function
+fingerprint is 5ad434f9eafc69ad27d306e48cdc43ab86a6e11959ce853e4c2875b53cbba986.
+A mismatch fails configuration, rather than editing unknown code.
+
+Validation: exact header blob 05da757d767733720ba5c8fedd43a807f76b1d0a
+and CMake blob f96ed86cc235a4b566d51629e8b4882c5f63543b checked
+locally. CMake accepted the privately reconstructed JLZ function
+and compiled its replacement with pinned WiiKit headers. An isolated
+ASan/UBSan test executed the actual translated decoder using the
+owner-private compressed archive, with the three header words
+converted to guest order, mapped guest RAM, stubs for the original
+overlapping byte-copy and register-save helpers, and no interrupts.
+All four PC modes produced byte-for-byte expected overlays; disabled
+mode matched original output; the return size, stack, LR and 16-byte
+output canary were unchanged. All bytes outside selected texture
+ranges remained original; malformed archive fingerprints, partial
+reads and the additional navigation glyph were checked. This is
+not a full game boot or Windows build. The independent Python decoder
+visually checked the generated textures. The standalone
+tests/test_pc_global_art.cpp exercises raw archive safety; it needs
+private GLOBALB.BUN and WiiText.bin files.
+
+Rebuild the existing wiiboot target. Test Options/Controls, player
+sign-in, menu navigation, and the original Wii modes. A runtime
+'nitro input: GLOBALB controls artwork (..., JDLZ)' message confirms
+the actual compressed output was patched; the 'disc' message indicates
+a raw overlay was prepared, not necessarily that the raw archive was
+consumed. If the screen is unchanged, send the startup log and
+screenshots. No claim of complete device-specific graphics or
+Windows in-game validation yet.
