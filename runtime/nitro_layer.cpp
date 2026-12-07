@@ -28,6 +28,12 @@ void install() {
         rt_log("nitro input: PC gamepad Classic bridge enabled");
         return;
     }
+    const char* classic = std::getenv("NITRO_WII_CLASSIC");
+    if (classic && std::strcmp(classic, "1") == 0) {
+        wpad_set_classic(true);
+        rt_log("nitro input: original Wii Classic Controller bridge enabled");
+        return;
+    }
     const char* profile = std::getenv("NITRO_PC_NUNCHUK");
     if (profile && std::strcmp(profile, "1") == 0) {
         wpad_set_nunchuk(true);
