@@ -23,3 +23,26 @@ From the same repository checkout and CLANG64 shell used for the successful buil
     cmake --build /c/Nitro/build-release/build --target wiiboot --parallel 8
 
 Launch the newly built nitro.exe (CMake target wiiboot). Use the same disc, NAND, resolution and frame queue as the prior successful run. First test guard on at the default 20 ms buffer; then separately test guard off with 60 ms. Keep WIIKIT_AUDIODBG=1. Compare audible symptoms and counts of detailed 'a block without its AX frame', queue and dropped blocks. If either regresses, use wiiboot-baseline.exe. Preserve the baseline; do not lower the graphics queue or change DSP coefficients at the same time. To restore private sources, copy the two files from generated/.nitro-audio-originals back to generated, remove only the experimental patches/audio.cpp, and rebuild. The baseline exe can run without restoring source files.
+
+## Offline log comparison
+
+The asset-free Python tool `tools/audio_log_summary.py` recognizes the
+actual pinned WiiKit hw.cpp and audio.cpp diagnostic formats, including
+the optional Nitro audio configuration marker. It reads logs locally and
+never modifies the audio settings, the executable or save data.
+
+    python tools/audio_log_summary.py baseline.stderr.log guard.stderr.log buffer.stderr.log
+
+Collect one stderr file per session, with detailed audio diagnostics
+enabled and the same route, duration, resolution and frame queue. The JSON
+report separates guest AX misses (guest mixing/interrupt timing), host
+stream underruns, host queue-overflow drops, queue samples, resampler
+speed and AI/command-list ages. Cumulative guest/host counters are
+reported only periodically, so their maxima are lower bounds, not exact
+totals; detailed AX lines can improve the bound without double-counting.
+No matching log lines or no queue samples are not proof of clean audio.
+Do not concatenate sessions. This diagnostic tool is not an audio fix.
+
+Run the five synthetic parser tests with:
+
+    python -m unittest discover -s tools -p test_audio_log_summary.py -v
