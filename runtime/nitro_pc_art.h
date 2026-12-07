@@ -9,6 +9,7 @@
 #include <cstring>
 #include <string>
 #include <vector>
+#include <utility>
 
 namespace nitro_pc_art {
 struct Pixel { uint8_t gray=0, alpha=0; };
@@ -127,8 +128,13 @@ inline bool encode(std::vector<uint8_t>& b,size_t palette,size_t color,const Can
     for(int y=0;y<c.h;y+=8)for(int x=0;x<c.w;x+=8)
         for(int dy:{0,4})for(int dx:{0,4}){
             b[pos++]=255;b[pos++]=255;b[pos++]=0;b[pos++]=0;
-            for(int j=0;j<4;++j){uint8_t v=0;for(int i=0;i<4;++i)
-                v=uint8_t((v<<2)|(c.p[size_t(y+dy+j)*c.w+x+dx+i].alpha?0:1));b[pos++]=v;}
+            for(int j=0;j<4;++j){
+                uint8_t v=0;
+                for(int i=0;i<4;++i) {
+                    v=uint8_t((v<<2)|(c.p[size_t(y+dy+j)*c.w+x+dx+i].alpha?0:1));
+                }
+                b[pos++]=v;
+            }
         }
     return true;
 }
