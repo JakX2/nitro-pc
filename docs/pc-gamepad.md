@@ -79,3 +79,49 @@ mouse are not intended to drive guest menus in this mode. If needed
 return to the launcher, select input = keyboard and the previous
 keyboard profile. Exit normally and inspect the startup markers
 and any controller messages in the stderr log.
+
+
+## Explicit launcher device selector (2026-12-07)
+
+The owner confirmed DualShock 4 detection on Windows and supplied the
+player sign-in screen displaying the original Classic Controller.
+Actual race driving, rumble and multiplayer are not yet qualified.
+
+The new Control scheme dropdown separates Keyboard + mouse, Xbox,
+PS4 / DualShock 4, Generic PC gamepad, Wii Classic Controller (SDL
+adapter), Wii Remote (keyboard/mouse emulation), Wii Remote + Nunchuk
+(emulation) and the original legacy automatic input path.
+
+Xbox, PS4 and Generic use the previously implemented positional PC
+mapping. They do not filter SDL devices by brand or enable new
+in-game artwork. The launcher shows the selected device's controls.
+Keyboard keeps existing Original/Arrows/WASD/Custom selection; the
+editor is disabled for non-keyboard modes. Original Classic uses the
+upstream positional mapping and a separate fixed keys file with
+Face Buttons = Position; NITRO_WII_CLASSIC=1 selects the original
+Classic guest service without the PC remapping. A compatible SDL
+adapter/driver is required, and physical Classic hardware is not
+verified. Wii Remote and Nunchuk emulation reuse keyboard/mouse;
+Nunchuk uses fixed arrows and the validated direct nitro hook with
+original text and artwork. Physical Wiimote motion/IR, Wii Wheel
+motion steering, GameCube PAD service and mixed-device split-screen
+are not implemented by this update.
+
+Saved legacy input=keyboard/pad/auto maps to keyboard/pc_auto/
+legacy_auto respectively. Explicit control_scheme wins regardless of
+INI order. Save or Play rewrites the settings using control_scheme;
+DryRun leaves the file untouched. Every launch resets all scheme
+environment switches, avoiding stale settings from another scheme.
+No save or existing key profile is modified.
+
+Validation: exact nitro_layer.cpp Git blob
+757d133623100c757a017c869b9b93809d40dd44 compiled locally with
+Clang C++17 -O2 -Wall -Wextra -Werror against the owner-supplied
+pinned WiiKit headers. Source inspection verified the upstream
+Classic positional mapper and --input/--keys parser. No full link,
+Windows execution or physical Classic test was performed this round.
+PowerShell/WinForms is unavailable locally. Run
+launcher/test_nitro_control_schemes.ps1 with Windows PowerShell to
+check all 32 scheme/profile combinations and seven dry runs. These
+tests have been written but not run here. Rebuild the existing
+CMake target wiiboot before testing the new Classic mode.
