@@ -29,6 +29,8 @@ def main():
     p.add_argument('--work', type=Path, required=True)
     p.add_argument('--sdl3-dir', type=Path)
     p.add_argument('--gl-include', type=Path)
+    p.add_argument('--windows-icon', type=Path, help='optional owner-supplied .ico for nitro.exe')
+    p.add_argument('--audio-experiment', action='store_true', help='prepare the fingerprint-checked AID guard and buffer controls')
     p.add_argument('--cxx', default='clang++')
     p.add_argument('--jobs', type=int, default=4)
     p.add_argument('--config', choices=['Debug', 'Release', 'RelWithDebInfo'], default='Debug')
@@ -38,6 +40,8 @@ def main():
     disc, wiikit, work = (x.resolve() for x in (a.disc, a.wiikit, a.work))
     if a.jobs < 1 or work.exists() or work.is_relative_to(ROOT):
         p.error('jobs must be positive and work must be a new directory outside the checkout')
+    if a.windows_icon and (not a.windows_icon.is_file() or a.windows_icon.suffix.lower() != '.ico'):
+        p.error('--windows-icon must name an existing .ico file')
     if wiikit.name != 'wiikit' or not (wiikit/'runtime'/'rt.h').is_file():
         p.error('expected the pinned source directory named wiikit')
     for name in ['main.dol', 'fst.bin', 'boot.bin', 'bi2.bin', 'apploader.img']:
@@ -72,6 +76,9 @@ def main():
         for pattern in [r'^units\s+35086 \(0 gaps\)$', r'^entries\s+35135 \(49 inside units\)$', r'^hooks\s+31 functions, 0 data symbols$', r'^bad targets\s+0$', r'^files\s+163$']:
             if not re.search(pattern, report, re.M):
                 raise RuntimeError('translation report differs from the tested baseline')
+        if a.audio_experiment:
+            run('prepare-audio', [py, TOOLS/'prepare_audio_experiment.py', '--generated', gen,
+                                  '--patches', patches, '--wiikit', wiikit], work, env)
         cmd = ['cmake', '-S', gen, '-B', build, '-G', 'Ninja', '-DCMAKE_CXX_COMPILER='+a.cxx,
                '-DCMAKE_BUILD_TYPE='+a.config, '-DWIIKIT_EXTRA='+str(ROOT/'runtime/nitro_extra.cmake'),
                '-DNITRO_RUNTIME_PATCH_DIR='+str(patches)]
@@ -79,6 +86,8 @@ def main():
             cmd.append('-DSDL3_DIR='+str(a.sdl3_dir.resolve()))
         if a.gl_include:
             cmd.append('-DNITRO_GL_INCLUDE_DIR='+str(a.gl_include.resolve()))
+        if a.windows_icon:
+            cmd.append('-DNITRO_WINDOWS_ICON='+str(a.windows_icon.resolve()))
         run('configure', cmd, work, env)
         if a.configure_only:
             print('NITRO_CONFIGURE_OK (native compilation not attempted)')

@@ -69,7 +69,7 @@ def main():
         for path in sources[:2]:
             (backup/path.name).write_bytes(path.read_bytes())
         for path, content in zip(out, patched):
-            path.write_text(content, encoding='utf-8', newline='\n')
+            path.write_bytes(content.encode('utf-8'))
     except (OSError, ValueError) as e:
         p.exit(1, f'{e}\n')
     print(f'Audio experiment prepared; generated originals saved in {backup}')

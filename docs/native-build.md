@@ -41,3 +41,29 @@ From the repository in a Windows MSYS2 CLANG64 shell, with Python 3.9+ and the p
     python tools/build_native.py --disc C:/Nitro-private/disc --wiikit C:/Nitro-private/wiikit --work C:/Nitro-private/build-work --jobs 4
 
 Pass --sdl3-dir or --gl-include only if CMake cannot locate the real installed dependencies. The wrapper defaults to a Debug build and requires a complete disc extract; --allow-partial-disc is research-only. --configure-only prepares the project without compiling. The individual manual build steps are verified on Linux; the new wrapper's help and incomplete-disc rejection were tested, but its full standalone generation/build invocation and Windows execution are not yet verified. Do not treat successful compilation as successful guest boot.
+
+## Launcher-compatible Windows release layout
+
+For a new installation using the launcher defaults, place the private
+extracted disc at `C:/Nitro/nitro unpacked` and pinned WiiKit at
+`C:/Nitro/wiikit`. In CLANG64, from the repository root:
+
+    python tools/build_native.py --disc "C:/Nitro/nitro unpacked" --wiikit C:/Nitro/wiikit --work C:/Nitro/build-release --config Release --audio-experiment --jobs 8
+
+The work directory must not already exist. For existing owner builds,
+use the incremental CMake commands instead; do not delete the working
+build to satisfy the wrapper. Add `--windows-icon C:/Nitro/nfsnitro.ico`
+if the local icon exists. It is not downloaded or distributed. Omit
+`--audio-experiment` for unchanged audio behavior. When selected, the
+wrapper runs the existing fingerprint-checked preparation after the
+translation report is validated and before CMake configuration. Any
+failure stops the build; the private original generated sources are
+backed up by that script. Audio controls in the launcher require the
+experimental patch, and neither its guard nor buffer is active in an
+unpatched binary. Runtime defaults remain guard off and 20 ms when
+launched directly without overrides.
+
+The seven asset-free tests in tools/test_build_native.py passed locally
+with mocked audit, generation and CMake stages. The fresh wrapper path,
+actual audio fingerprints and Windows icon resource build were not
+executed end-to-end in this round.

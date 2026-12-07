@@ -76,3 +76,14 @@ environment, so actual script parsing, UI, DLL resolution, persistence,
 redirected log completion and launching remain owner-test items.
 Use -DryRun first if needed. No Windows gameplay validation of this
 launcher is claimed. Preserve the existing terminal launch procedure.
+
+## Current controls and fresh builds (2026-12-07)
+
+The older control descriptions above record the initial launcher.
+See [PC input](pc-input.md), [gamepad modes](pc-gamepad.md) and
+[artwork](pc-artwork.md) for the current scheme selector and limitations.
+For new Windows installations the [native build wrapper](native-build.md)
+now documents the exact default launcher directory layout and optional
+`--audio-experiment` and `--windows-icon` arguments. Guard/buffer
+settings require the experimental audio preparation; the launcher does
+not patch an executable at launch. Existing owner builds are unchanged.

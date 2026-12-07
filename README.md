@@ -1,22 +1,36 @@
 # Need for Speed: Nitro — Native PC
 
-Experimental Windows x64 static recompilation of the Wii edition. Status: retail static translation (35,135 entries; 31 SDK hooks), full native Linux x86-64 CMake build, original interactive main menu and Arcade car selection demonstrated. Race loading, Windows execution, audible output and practical frame pacing remain unverified.
+Experimental native Windows x64 port of the retail Wii edition using WiiKit static recompilation. This is a development preview, not a finished release or a Wii emulator frontend. The game runs on Windows in the owner's testing; the owner has reported playable gameplay, audible audio and near-60 guest frame copies/s in an earlier build. This is not a universal performance guarantee.
 
-## Target
-The retail Wii executable is the primary target. The April 9 2009 prototype is a research reference, not a binary-compatible substitute. Supply your own extracted game data privately; no original game assets, executables or generated translations belong in this repository.
+## Current development status (2026-12-07)
 
-## Toolchain
-Reuse the game-agnostic WiiKit toolchain from the Undercover project, initially at commit `a60fb598e1e1482be8e674187b088bc5a81cd4f4`. Unlike Undercover's symbolized ELF path, Nitro currently has only DOLs. The pinned WiiKit README explicitly supports stripped DOL function discovery and signature-derived names. No synthetic ELF or invented symbol names are required.
+- Native retail translation: 35,135 entries and 31 SDK hooks in the baseline, with a successful Linux x86-64 build.
+- Windows frontend and gameplay reported working; intermittent audio ticks remain under investigation.
+- Windows launcher, resolution/internal scale, fullscreen, audio and input configuration.
+- Fixed Arrows/WASD keyboard profiles, custom bindings, and positional Xbox/PS4 controller mappings. DualShock 4 detection was owner-confirmed; full controller race, rumble and mixed-device split-screen validation is outstanding.
+- PC startup warning suppression and HOME filtering; optional original behavior in direct developer launches.
+- Procedural replacement controller illustrations, button glyphs and English fixed-keyboard prompts. The latest GLOBALB controls-screen artwork has passed isolated private-archive validation for the raw and JDLZ routes, not full Windows in-game validation.
 
-## First milestones
-1. Validate DOL identity and section ranges; inventory the filesystem.
-2. Discover function entries and identify SDK/library routines using verified signatures; compare against Undercover and the prototype.
-3. Translate retail DOL with WiiKit; record coverage and unresolved targets.
-4. Link a native executable, then execute startup with trace diagnostics.
-5. Establish frontend, first playable race, audio and input, then optimize.
+No claims of complete compatibility, arbitrary dynamic control prompts, physical Wii motion support, or finished multiplayer support.
 
-See `docs/reconnaissance.md` and `tools/inspect_dol.py` for the first research baseline, and [the first translation and linkcheck report](docs/first-translation.md) for reproduction commands and remaining gaps.
+## Build and launch
 
-First headless runtime probe: [report and hook evidence](docs/first-runtime.md).
+Use your own legally obtained and extracted retail Wii game data. Original game assets, executables and generated translations are not distributed here. The April 9 2009 prototype is a research reference, not a binary-compatible substitute.
 
-Latest milestone: [native CMake build and Arcade menu](docs/day1-main-menu.md). [Owner-local build instructions](docs/native-build.md) and [one-command wrapper](tools/build_native.py).
+Follow [native build instructions](docs/native-build.md) for the pinned WiiKit revision and toolchain. The one-command wrapper supports an optional fingerprint-checked audio experiment and a local Windows icon. For the default launcher layout on Windows, use the MSYS2 CLANG64 shell and a **new** work directory:
+
+```sh
+python tools/build_native.py --disc "C:/Nitro/nitro unpacked" --wiikit C:/Nitro/wiikit --work C:/Nitro/build-release --config Release --audio-experiment --jobs 8
+```
+
+This command is a documented layout, not a newly verified end-to-end Windows build. Do not overwrite an existing working build; see the incremental rebuild instructions in the linked docs. Add `--windows-icon C:/Nitro/nfsnitro.ico` only if you have the local icon. Omit `--audio-experiment` for the unmodified audio baseline; launcher guard/buffer controls will not affect that baseline.
+
+Run `Nitro Launcher.cmd` from the repository after building. See [launcher](docs/launcher.md), [keyboard controls](docs/pc-input.md), [gamepad controls](docs/pc-gamepad.md), [PC artwork](docs/pc-artwork.md) and [startup behavior](docs/pc-startup-home.md). For audio diagnostics see [Windows audio timing](docs/day1-windows-audio.md).
+
+## Research and validation
+
+- [Reconnaissance](docs/reconnaissance.md) and [first translation](docs/first-translation.md)
+- [First runtime](docs/first-runtime.md), [native main menu](docs/day1-main-menu.md) and [race loading](docs/day1-race-loading.md)
+- Asset-free build wrapper orchestration tests: `python -m unittest discover -s tools -p test_build_native.py -v`
+
+The orchestration tests use synthetic files and mocked subprocess stages. They do not execute the translator, CMake, or game. Private archive and runtime tests are described in the relevant research notes.
