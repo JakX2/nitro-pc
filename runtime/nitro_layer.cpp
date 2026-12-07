@@ -2,6 +2,7 @@
 #include "video.h"
 #include <cstdlib>
 #include <cstring>
+void nitro_wpad_set_mixed(bool on);
 namespace {
 PPCFunc original_gesture = nullptr;
 uint32_t gesture_direction = 4; // Retail classifier's RC_GESTURE_DOWN result.
@@ -23,7 +24,9 @@ void keyboard_gesture(PPCContext& c) {
 void install() {
     wpad_set_kpad_status_size(0xb0);
     const char* pad = std::getenv("NITRO_PC_GAMEPAD");
-    if (pad && std::strcmp(pad, "1") == 0) {
+    const char* mixed_flag = std::getenv("NITRO_PC_MIXED");
+    const bool mixed = mixed_flag && !std::strcmp(mixed_flag,"1") && pad && !std::strcmp(pad,"1");
+    if (!mixed && pad && std::strcmp(pad, "1") == 0) {
         wpad_set_classic(true);
         rt_log("nitro input: PC gamepad Classic bridge enabled");
         return;
@@ -37,6 +40,10 @@ void install() {
     const char* profile = std::getenv("NITRO_PC_NUNCHUK");
     if (profile && std::strcmp(profile, "1") == 0) {
         wpad_set_nunchuk(true);
+        if (mixed) {
+            nitro_wpad_set_mixed(true);
+            rt_log("nitro input: experimental mixed keyboard P1 / Classic P2-P4 enabled");
+        }
         rt_log("nitro input: keyboard Nunchuk bridge enabled");
         const char* direct = std::getenv("NITRO_PC_NITRO_DIRECT");
         if (!direct || std::strcmp(direct, "0") != 0) {

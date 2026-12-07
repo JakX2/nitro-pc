@@ -7,6 +7,7 @@ $script:nitroSchemes = [ordered]@{
     pc_auto = 'Generic PC gamepad'
     pc_detect = 'Automatic PC input (detect on Play)'
     pc_custom = 'Custom PC gamepad'
+    pc_mixed = 'Keyboard + controllers (experimental multiplayer)'
     wii_classic = 'Wii Classic Controller (SDL adapter)'
     wii_remote = 'Wii Remote (keyboard/mouse emulation)'
     wii_nunchuk = 'Wii Remote + Nunchuk (emulation)'
@@ -31,6 +32,12 @@ function Get-NitroInputPlan([string]$scheme,[string]$profile) {
     if ($profile -cnotin @('original','arrows','wasd','custom')) { throw "Invalid keyboard profile: $profile" }
     $plan = @{input='keyboard'; profile='original'; pc_gamepad='0'; wii_classic='0'; nunchuk='0'; prompts=''}
     switch -CaseSensitive ($scheme) {
+        'pc_mixed' {
+            $plan.profile = if ($profile -ceq 'original') {'arrows'} else {$profile}
+            $plan.nunchuk='1'
+            $plan.pc_gamepad='1'
+            # Shared retail art remains unchanged for mixed device sessions.
+        }
         'pc_detect' {
             # Unresolved/dry-run plan: safe keyboard fallback.
             $plan.profile = if ($profile -ceq 'original') {'arrows'} else {$profile}
@@ -65,6 +72,7 @@ function Get-NitroSchemeNote([string]$scheme,[string]$profile='original') {
         'xbox' { return 'Xbox: left stick steer; RT/LT gas/brake; A accept/pickup; B back/nitro; X nitro; Y look back; Menu pause. Connect before Play. PC artwork is experimental; original assets are fallback.' }
         'ps4' { return 'PS4: left stick steer; R2/L2 gas/brake; Cross accept/pickup; Circle back/nitro; Square nitro; Triangle look back; Options pause. Connect before Play. PC artwork is experimental; original assets are fallback.' }
         'pc_custom' { return 'Custom controller: Edit pad bindings to configure buttons, pedals, steering stick and Xbox/PS4 artwork. D-pad is fixed. Accept/pickup and Back/nitro share guest actions.' }
+        'pc_mixed' { return 'Experimental: keyboard/mouse player 1, SDL controllers players 2-4. Original shared game artwork retained. Select a keyboard profile; Original uses Arrows. All pads use fixed PC mappings. Split-screen gameplay still needs testing.' }
         'pc_detect' { return 'Automatic PC input: detects connected controllers on Play. Xbox/PS4 artwork for matching devices; generic artwork for mixed or unknown devices. Keyboard profile is the fallback (Original uses Arrows). Restart to change devices.' }
         'pc_auto' { return 'Generic SDL gamepad: same positional mapping as Xbox/PS4. Connect before Play. Original Classic artwork remains.' }
         'wii_classic' { return 'Original Classic mapping via compatible SDL adapter: original face-button positions, L/R shoulders for gas/brake, original artwork. Physical Wii hardware not yet tested.' }

@@ -224,3 +224,31 @@ types, callback/device identity and sample layouts would need
 explicit work and guest validation before mixed keyboard/pad play
 can be claimed. Controller artwork and custom pad mapping remain
 global to the session. No split-screen gameplay has been verified.
+
+## Experimental mixed keyboard / controller sessions
+
+The launcher now offers Keyboard + controllers (experimental multiplayer).
+It reserves channel 0 for keyboard/mouse with the Nunchuk bridge and
+uses the existing fixed PC gamepad map on channels 1 through 3. Original
+keyboard fallback means Arrows; WASD and saved custom keys are available.
+Original shared artwork/text is retained rather than displaying a single
+device's icons for all players. Fixed and custom all-gamepad schemes and
+ordinary keyboard modes remain separate. The launcher clears stale mixed
+flags when starting any other scheme.
+
+The private generated WPAD source changes channel presence, device
+identity and the KPAD/WPAD sample branch only for mixed mode. The same
+per-channel extension type is used by probe, callbacks, status formats
+and sampling rings. Channel 0 retains keyboard gesture handling. The
+pinned source is patched at count-checked anchors without editing the
+upstream checkout. This does not change the retail multiplayer game
+logic or renderer. Asset-free tests link the actual transformed WPAD
+source with isolated hook/memory/video-state stubs and check connection
+callbacks, distinct input states, device types, sample boundaries and
+legacy modes. They are not a full recompilation or a race test.
+
+To test: rebuild wiiboot, select the experimental mixed mode, connect
+one controller before Play, enter multiplayer, and verify separate
+sign-in, steering, braking, nitro, pause and reconnect behavior. Then
+try two pads. In all-controller mode, test two pads independently as
+well. No successful Windows split-screen session is claimed yet.

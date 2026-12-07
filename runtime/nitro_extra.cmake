@@ -121,3 +121,16 @@ add_executable(nitro-pad-capture "${CMAKE_CURRENT_LIST_DIR}/nitro_pad_capture.cp
 target_compile_features(nitro-pad-capture PRIVATE cxx_std_17)
 target_link_libraries(nitro-pad-capture PRIVATE SDL3::SDL3)
 add_dependencies(wiiboot nitro-pad-capture)
+
+# Channel-specific extensions for the opt-in mixed keyboard/pad scheme.
+include("${CMAKE_CURRENT_LIST_DIR}/nitro_mixed_wpad.cmake")
+get_target_property(_mixed_sources wiikit_hw SOURCES)
+set(_mixed_original "${WIIKIT_RUNTIME}/wpad.cpp")
+if(NOT _mixed_original IN_LIST _mixed_sources)
+  message(FATAL_ERROR "Nitro: original WPAD source unavailable")
+endif()
+set(_mixed_out "${CMAKE_CURRENT_BINARY_DIR}/nitro-mixed-wpad.cpp")
+nitro_patch_mixed_wpad("${_mixed_original}" "${_mixed_out}")
+list(REMOVE_ITEM _mixed_sources "${_mixed_original}")
+list(APPEND _mixed_sources "${_mixed_out}")
+set_property(TARGET wiikit_hw PROPERTY SOURCES "${_mixed_sources}")
