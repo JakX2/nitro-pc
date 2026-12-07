@@ -34,13 +34,14 @@ inline bool change(std::vector<uint8_t>& data, uint32_t key, const char* text) {
 }
 inline bool prepare(const std::string& path, std::vector<uint8_t> data, const char* profile) {
     bytes.clear(); source_path.clear();
-    if (!profile || (std::strcmp(profile,"arrows") && std::strcmp(profile,"wasd"))) return false;
+    if (!profile || (std::strcmp(profile,"arrows") && std::strcmp(profile,"wasd") && std::strcmp(profile,"custom"))) return false;
     if (data.size() != 57560) return false;
     uint64_t hash = UINT64_C(14695981039346656037);
     for (auto v : data) hash = (hash ^ v) * UINT64_C(1099511628211);
     if (hash != UINT64_C(0x99b9754749fd1723) || le32(data.data()+8) != 1402 ||
         le32(data.data()+16)+8 != 0x2bf4) return false;
     const bool wasd = std::strcmp(profile,"wasd")==0;
+    const bool custom = std::strcmp(profile,"custom")==0;
     struct Edit { uint32_t key; const char* arrows; const char* wasd; };
     static const Edit edits[] = {
         {0x1149d4d7,"Keyboard","Keyboard"}, {0xbbb088b9,"Keyboard","Keyboard"},
@@ -56,7 +57,18 @@ inline bool prepare(const std::string& path, std::vector<uint8_t> data, const ch
         {0xe7425450,"Back [Q]","Back [Q]"},
         {0xc2e3e20d,"Reset [R]","Reset [R]"}
     };
-    for (const auto& e : edits) if (!change(data,e.key,wasd?e.wasd:e.arrows)) return false;
+    // Do not display fixed key names in shared tutorial/action text for custom profiles.
+    static const char* custom_text[]={
+        "Keyboard","Keyboard","Steer: Keys","Nitro",
+        "Accelerate and tap brake while steering to drift.",
+        "Use your nitro key.","Enter or click to continue",
+        "Gas","Brake","Pickup","Back","Reset"
+    };
+    static_assert(sizeof(custom_text)/sizeof(custom_text[0])==sizeof(edits)/sizeof(edits[0]));
+    for(size_t i=0;i<sizeof(edits)/sizeof(edits[0]);++i) {
+        const auto& e=edits[i];
+        if(!change(data,e.key,custom?custom_text[i]:wasd?e.wasd:e.arrows))return false;
+    }
     bytes = std::move(data); source_path = path;
     return true;
 }

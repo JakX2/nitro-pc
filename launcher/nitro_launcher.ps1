@@ -107,8 +107,14 @@ function Set-LaunchEnvironment($settings) {
     if ($plan.prompts) { $env:NITRO_PC_PROMPTS = $plan.prompts }
     # Explicit PC artwork selection, no override for generic or original Wii devices.
     $env:NITRO_PC_ART = 'off'
+    [Environment]::SetEnvironmentVariable('NITRO_PC_CUSTOM_ART',$null,'Process')
     if ($settings.control_scheme -cin @('xbox','ps4')) { $env:NITRO_PC_ART = $settings.control_scheme }
     elseif ($settings.control_scheme -ceq 'keyboard' -and $plan.prompts) { $env:NITRO_PC_ART = 'keyboard' }
+    elseif ($settings.control_scheme -ceq 'keyboard' -and $plan.profile -ceq 'custom' -and [IO.File]::Exists($customKeys)) {
+        $env:NITRO_PC_CUSTOM_ART = Get-NitroCustomArtwork (Read-NitroBindings $customKeys) ([IO.File]::ReadAllLines($profileArrows))
+        $env:NITRO_PC_PROMPTS = 'custom'
+        $env:NITRO_PC_ART = 'custom'
+    }
     foreach ($name in @('WIIKIT_DISCLOG','WIIKIT_AUDIODBG','NITRO_QUEUE_DIAG','NITRO_DISC_WAIT_SECONDS','WIIKIT_PROFILE')) {
         [Environment]::SetEnvironmentVariable($name,$null,'Process')
     }
@@ -160,6 +166,7 @@ if ($DryRun) {
     Write-Output "WIIKIT_AUDIODBG=$env:WIIKIT_AUDIODBG NITRO_QUEUE_DIAG=$env:NITRO_QUEUE_DIAG"
     Write-Output "control_scheme=$($values.control_scheme) NITRO_PC_GAMEPAD=$env:NITRO_PC_GAMEPAD NITRO_WII_CLASSIC=$env:NITRO_WII_CLASSIC NITRO_PC_NUNCHUK=$env:NITRO_PC_NUNCHUK NITRO_PC_PROMPTS=$env:NITRO_PC_PROMPTS"
     Write-Output "NITRO_PC_ART=$env:NITRO_PC_ART NITRO_PC_NITRO_DIRECT=$env:NITRO_PC_NITRO_DIRECT NITRO_PC_NITRO_GESTURE=$env:NITRO_PC_NITRO_GESTURE"
+    Write-Output "NITRO_PC_CUSTOM_ART=$env:NITRO_PC_CUSTOM_ART"
     Write-Output ('Controls: ' + (Get-NitroSchemeNote $values.control_scheme $values.keyboard_profile))
     exit 0
 }

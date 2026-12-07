@@ -77,9 +77,19 @@ inline uint64_t fingerprint(const uint8_t* data,size_t n) {
     return h;
 }
 inline bool apply(uint8_t* data,size_t size,const std::string& mode,bool wasd) {
-    if((mode!="keyboard"&&mode!="xbox"&&mode!="ps4")||!data||size!=archive_size||
+    if((mode!="keyboard"&&mode!="custom"&&mode!="xbox"&&mode!="ps4")||!data||size!=archive_size||
        fingerprint(data,size)!=archive_hash) return false;
     auto put=[&](size_t p,size_t c,const Canvas& a,unsigned depth=4){return encode(data,size,p,c,a,depth);};
+    if(mode=="custom") {
+        nitro_pc_art::CustomArt custom;
+        if(!nitro_pc_art::custom_art(custom))return false;
+        return put(0xe280,0xb7600,nitro_pc_art::keyboard(),8)&&
+            put(0x25c000,0x263100,nitro_pc_art::key_label(custom.labels[0]))&&
+            put(0x25da00,0x27a680,nitro_pc_art::key_label(custom.labels[1]))&&
+            put(0x25a400,0x260700,nitro_pc_art::key_label(custom.labels[2]))&&
+            put(0x25c400,0x263c00,nitro_pc_art::key_label(custom.labels[3]))&&
+            put(0x259e00,0x25fe00,nitro_pc_art::key_label(custom.labels[4]));
+    }
     if(mode=="keyboard") {
         // CTRL_NUNCHUK and the exact glyphs referenced by M03b_Controls.
         return put(0xe280,0xb7600,nitro_pc_art::keyboard(),8)&&

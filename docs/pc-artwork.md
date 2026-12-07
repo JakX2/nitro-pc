@@ -135,3 +135,32 @@ a raw overlay was prepared, not necessarily that the raw archive was
 consumed. If the screen is unchanged, send the startup log and
 screenshots. No claim of complete device-specific graphics or
 Windows in-game validation yet.
+
+## Custom keyboard artwork (primary key pass)
+
+The launcher now validates the saved custom key file and supplies seven
+primary SDL key names (gas, brake, pickup, nitro, look back, reset,
+pause) plus an I/J/K/L navigation flag. The runtime validates the
+serialized values again. In custom mode the known GLOBALB controls
+slots show primary bindings; WiiText reset/pause keycaps also follow
+the saved map, and menu accept/back retain Enter/Backspace. Unbound
+optional actions show a dash. Long key names use compact labels:
+SPC, LSH/RSH, LCTL/RCTL, LALT/RALT, KP0–KP9, KENT, PGUP/PGDN,
+M1–M5, etc. I/J/K/L artwork is applied only when those are the actual
+primary D-pad bindings; otherwise the original directional glyph is
+retained. Shared English action and tutorial text uses neutral wording
+instead of claiming fixed preset keys. Other localized text and
+unverified UI slots remain original. Primary labels do not enumerate
+alternate keys. The original, fixed arrows/WASD and PC controller
+paths are unchanged. No live scheme switching or per-player artwork.
+
+The custom editor starts from the selected fixed preset rather than
+silently loading the last custom file; select Custom to edit saved
+bindings. Existing files are not changed until saved. The custom
+profile is activated only for an existing, validated custom file.
+Missing or invalid data cannot generate arbitrary keycaps; runtime
+artwork falls back on invalid serialization or archive fingerprints.
+
+Asset-free CI covers the custom serialization, keycap generation and
+both texture encoder boundaries. Actual retail asset matching and
+Windows in-game appearance still require owner validation.

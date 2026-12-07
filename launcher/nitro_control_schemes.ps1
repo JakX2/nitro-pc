@@ -66,7 +66,7 @@ function Get-NitroSchemeNote([string]$scheme,[string]$profile='original') {
                 'original' { return 'Original Wii Remote keyboard/mouse mapping from keys.txt. Edit key bindings to view it, or select Arrows/WASD for PC controls. F11 fullscreen; Esc host pause.' }
                 'arrows' { return 'Arrow keys drive; Space also brakes/drifts; X/Alt nitro; E pickup; Q look back; R reset; Tab pause. Enter/click confirm; Backspace/right click back; I/J/K/L menu D-pad. F11 fullscreen; Esc host pause.' }
                 'wasd' { return 'WASD drive; Space also brakes/drifts; X/Alt nitro; E pickup; Q look back; R reset; Tab pause. Enter/click confirm; Backspace/right click back; I/J/K/L menu D-pad. F11 fullscreen; Esc host pause.' }
-                'custom' { return 'Custom keyboard profile uses your saved bindings. Edit key bindings to view or change them. Original in-game prompts are retained. Enter/click confirm; Backspace/right click back. F11 fullscreen; Esc host pause.' }
+                'custom' { return 'Custom keyboard profile uses your saved bindings. Edit key bindings to view or change them. Supported PC graphics show primary keys; other prompts may remain original. Enter/click confirm; Backspace/right click back. F11 fullscreen; Esc host pause.' }
                 default { throw "Invalid keyboard profile: $profile" }
             }
         }

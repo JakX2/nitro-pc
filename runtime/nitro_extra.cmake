@@ -36,9 +36,11 @@ foreach(_name IN ITEMS hw.cpp disc.cpp video.cpp audio.cpp)
     string(PREPEND _nitro_disc "#include \"nitro_pc_text.h\"\n#include \"nitro_pc_global.h\"\n")
     string(REPLACE "${_open_anchor}" [=[    nitro_pc_text::bytes.clear();
     nitro_pc_text::source_path.clear();
+    const auto art_mode = nitro_pc_art::mode();
     const char* pc = std::getenv("NITRO_PC_NUNCHUK");
     const char* profile = std::getenv("NITRO_PC_PROMPTS");
-    if (pc && !std::strcmp(pc, "1") && profile && *profile) {
+    if (pc && !std::strcmp(pc, "1") && profile && *profile &&
+        (std::strcmp(profile,"custom") || art_mode=="custom")) {
         const std::string path = root + "/files/LANGUAGES/English_Global.bin";
         if (nitro_pc_text::prepare(path, slurp(path), profile))
             rt_log("nitro input: English keyboard prompts (%s)", profile);
@@ -47,14 +49,16 @@ foreach(_name IN ITEMS hw.cpp disc.cpp video.cpp audio.cpp)
     nitro_pc_art::diagrams = {};
     nitro_pc_art::glyphs = {};
     nitro_pc_global::disc_overlay = {};
-    const auto art_mode = nitro_pc_art::mode();
     if (!art_mode.empty()) {
         const std::string library = root + "/files/FRONTEND/AptScreens/library/";
         const std::string diagram = library + "StateManager/StateManagerComponent.bin";
         const std::string glyph = library + "WiiText.bin";
         const bool diagram_ok = nitro_pc_art::prepare_diagrams(diagram, slurp(diagram), art_mode);
         bool glyph_ok = nitro_pc_art::prepare_glyphs(glyph, slurp(glyph), art_mode);
-        if (glyph_ok && art_mode == "keyboard") {
+        nitro_pc_art::CustomArt custom;
+        const bool fixed_navigation = art_mode == "keyboard" ||
+            (art_mode == "custom" && nitro_pc_art::custom_art(custom) && custom.navigation);
+        if (glyph_ok && fixed_navigation) {
             glyph_ok = nitro_pc_art::encode(nitro_pc_art::glyphs.bytes,0x2d80,0x6580,nitro_pc_global::navigation());
         }
         const std::string global = root + "/files/GLOBAL/GLOBALB.BUN";

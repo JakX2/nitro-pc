@@ -101,6 +101,25 @@ function ConvertTo-NitroCustomKeys($map,[string[]]$template) {
     }
     if ($seen.Count -ne $clean.Count) { throw 'Incomplete Wii Remote template' }
 }
+# Serialize only the first actual driving/action key, never the menu aliases.
+function Get-NitroCustomArtwork($map,[string[]]$template) {
+    [void]@(ConvertTo-NitroCustomKeys $map $template)
+    $keys=@()
+    foreach ($action in @('A','B','Z','Shake','C','Minus','Plus')) {
+        $names=@(([string]$map[$action]).Split(',') | ForEach-Object {$_.Trim()} | Where-Object { $_ })
+        if ($action -cin @('A','B')) {
+            $names=@($names | Where-Object { $_ -cnotin @('Return','Keypad Enter','Backspace','Mouse Left','Mouse Right') })
+        }
+        $keys += $(if ($names.Count) {$names[0]} else {'-'})
+    }
+    $nav=$true
+    foreach ($pair in @(@{action='Up';key='I'},@{action='Left';key='J'},@{action='Down';key='K'},@{action='Right';key='L'})) {
+        $first=([string]$map[$pair.action]).Split(',')[0].Trim()
+        if ($first -cne $pair.key) { $nav=$false }
+    }
+    $keys += $(if ($nav) {'1'} else {'0'})
+    return ($keys -join '|')
+}
 function Save-NitroCustomKeys([string]$path,$map,[string]$templatePath) {
     $output = @(ConvertTo-NitroCustomKeys $map ([IO.File]::ReadAllLines($templatePath)))
     $tmp = "$path.$([Guid]::NewGuid().ToString('N')).tmp"
@@ -111,7 +130,7 @@ function Save-NitroCustomKeys([string]$path,$map,[string]$templatePath) {
     } finally { if ([IO.File]::Exists($tmp)) { [IO.File]::Delete($tmp) } }
 }
 function Edit-NitroCustomKeys($owner,[string]$path,[string]$arrow,[string]$wasd,[string]$preset) {
-    $source=if ([IO.File]::Exists($path)) { $path } elseif ($preset -ceq 'wasd') { $wasd } else { $arrow }
+    $source=if ($preset -ceq 'custom' -and [IO.File]::Exists($path)) { $path } elseif ($preset -ceq 'wasd') { $wasd } else { $arrow }
     try { $map=Read-NitroBindings $source }
     catch {
         [void][Windows.Forms.MessageBox]::Show('Custom profile could not be read. Loading the arrow preset for editing. Your file is untouched until saved.','Custom bindings')
@@ -123,7 +142,7 @@ function Edit-NitroCustomKeys($owner,[string]$path,[string]$arrow,[string]$wasd,
     $dialog.ClientSize=New-Object Drawing.Size(590,([Math]::Min(780,[Math]::Max(300,[Windows.Forms.Screen]::PrimaryScreen.WorkingArea.Height-100))))
     $dialog.AutoScroll=$true
     $tip=New-Object Windows.Forms.Label
-    $tip.Text='Type SDL key names, separated by commas for alternate keys. Blank means unbound. Escape and F-keys are reserved. Original in-game prompts are retained for custom profiles.'
+    $tip.Text='Type SDL key names, separated by commas for alternate keys. Blank means unbound. Escape and F-keys are reserved. Supported PC artwork shows primary keys after restart; other prompts may remain original.'
     $tip.Location=New-Object Drawing.Point(12,12)
     $tip.Size=New-Object Drawing.Size(550,48)
     $dialog.Controls.Add($tip)
