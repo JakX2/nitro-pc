@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing;
+using System.Diagnostics;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
@@ -166,16 +167,72 @@ public static class NitroDataImport {
             if(Directory.Exists(temp))Directory.Delete(temp,true);
         }
     }
+    public static int ImportImage(string image,string destination,Action<int,string> progress) {
+        destination=Normal(destination);
+        Check(IsEmpty(destination),"Game-data is not empty. No existing files will be overwritten.");
+        string parent=Path.GetDirectoryName(destination);
+        NoLink(parent);
+        string helper=Path.Combine(parent,"nitro-disc-import.exe");
+        Check(File.Exists(helper),"Missing disc-image extractor. Repair the installation.");
+        string temp=Path.Combine(parent,".nitro-image-"+Guid.NewGuid().ToString("N"));
+        try {
+            var start=new ProcessStartInfo {
+                FileName=helper, Arguments="\""+Path.GetFullPath(image)+"\" \""+temp+"\"",
+                WorkingDirectory=parent,UseShellExecute=false,CreateNoWindow=true,
+                RedirectStandardOutput=true,RedirectStandardError=true
+            };
+            var errors=new StringBuilder();
+            using(var process=new Process()) {
+                process.StartInfo=start;
+                process.ErrorDataReceived+=(s,e)=>{if(e.Data!=null&&errors.Length<8192)errors.AppendLine(e.Data);};
+                Check(process.Start(),"Could not start the disc extractor.");
+                process.BeginErrorReadLine();
+                string line;
+                while((line=process.StandardOutput.ReadLine())!=null) {
+                    var fields=line.Split(new[]{'\t'},3);
+                    int pct;
+                    if(fields.Length==3&&fields[0]=="PROGRESS"&&int.TryParse(fields[1],out pct)&&progress!=null)
+                        progress(Math.Max(0,Math.Min(99,pct)),fields[2]);
+                }
+                process.WaitForExit();
+                Check(process.ExitCode==0,"Disc extraction failed: "+errors.ToString());
+            }
+            int count=Validate(temp);
+            Check(IsEmpty(destination),"Game-data changed during extraction; no files were overwritten.");
+            if(Directory.Exists(destination))Directory.Delete(destination,false);
+            Directory.Move(temp,destination);
+            if(progress!=null)progress(100,"Import complete");
+            return count;
+        } finally {
+            if(Directory.Exists(temp))Directory.Delete(temp,true);
+        }
+    }
     public static bool Wizard(IWin32Window owner,string destination) {
         if(!IsEmpty(destination)) {
             MessageBox.Show(owner,"Game-data already contains files. To protect your data, the importer will not replace them. You can manually move the existing folder to a backup before importing.","Nitro game data",MessageBoxButtons.OK,MessageBoxIcon.Information);
             return false;
         }
-        using(var picker=new FolderBrowserDialog()) {
-            picker.Description="Select your extracted retail Nitro Wii folder (containing sys and files). Disc images must be extracted first.";
-            picker.ShowNewFolderButton=false;
-            if(picker.ShowDialog(owner)!=DialogResult.OK)return false;
-            string source=picker.SelectedPath;
+        var mode=MessageBox.Show(owner,"Choose your own retail Nitro Wii game.\n\nYes: select an ISO, RVZ, WBFS or WIA image.\nNo: select an already extracted folder.\nCancel: skip for now.","Nitro PC - Game data",MessageBoxButtons.YesNoCancel,MessageBoxIcon.Question);
+        if(mode==DialogResult.Cancel)return false;
+        string source;
+        bool image=mode==DialogResult.Yes;
+        if(image) {
+            using(var picker=new OpenFileDialog()) {
+                picker.Title="Select your Nitro Wii disc image";
+                picker.Filter="Wii disc images (*.rvz;*.iso;*.wbfs;*.wia)|*.rvz;*.iso;*.wbfs;*.wia";
+                picker.CheckFileExists=true;picker.Multiselect=false;
+                if(picker.ShowDialog(owner)!=DialogResult.OK)return false;
+                source=picker.FileName;
+            }
+        } else {
+            using(var picker=new FolderBrowserDialog()) {
+                picker.Description="Select your extracted retail Nitro Wii folder containing sys and files.";
+                picker.ShowNewFolderButton=false;
+                if(picker.ShowDialog(owner)!=DialogResult.OK)return false;
+                source=picker.SelectedPath;
+            }
+        }
+        {
             using(var form=new Form())
             using(var worker=new BackgroundWorker()) {
                 form.Text="Nitro PC - Import game data";
@@ -190,9 +247,10 @@ public static class NitroDataImport {
                 worker.WorkerReportsProgress=true;
                 worker.DoWork+=(s,e)=>{
                     int previous=-1;
-                    e.Result=Import(source,destination,RetailHash,(pct,file)=>{
+                    Action<int,string> report=(pct,file)=>{
                         if(pct!=previous){previous=pct;worker.ReportProgress(pct,file);}
-                    });
+                    };
+                    e.Result=image?ImportImage(source,destination,report):Import(source,destination,RetailHash,report);
                 };
                 worker.ProgressChanged+=(s,e)=>{bar.Value=e.ProgressPercentage;label.Text="Importing: "+e.UserState;};
                 bool success=false,finished=false;

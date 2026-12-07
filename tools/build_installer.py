@@ -40,7 +40,7 @@ def copy_file(source, dest):
         raise ValueError(f'Incomplete copy: {source}')
 
 
-def prepare(root, payload, repo, system_dir, read_imports):
+def prepare(root, payload, repo, system_dir, read_imports, extractor=None):
     # All checks before publication. A failed stage leaves no final payload.
     if payload.exists():
         raise ValueError(f'Payload already exists: {payload}')
@@ -53,6 +53,10 @@ def prepare(root, payload, repo, system_dir, read_imports):
     for name in LAUNCHER:
         files.append((require_file(repo / 'launcher' / name, repo), Path('launcher') / name))
     files.append((require_file(repo / 'installer/GAME-DATA.txt', repo), Path('GAME-DATA.txt')))
+    extractor = extractor or root / 'disc-importer/dist/nitro-disc-import.exe'
+    files.append((require_file(extractor, extractor.parent), Path('nitro-disc-import.exe')))
+    files.append((require_file(extractor.parent / 'EXTRACTOR-LICENSES.txt', extractor.parent),
+                  Path('EXTRACTOR-LICENSES.txt')))
     payload.parent.mkdir(parents=True, exist_ok=True)
     temp = Path(tempfile.mkdtemp(prefix='.nitro-payload-', dir=payload.parent))
     try:
@@ -101,6 +105,7 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--runtime-bin', type=Path, default=Path('C:/msys64/clang64/bin'))
     parser.add_argument('--iscc', type=Path)
+    parser.add_argument('--extractor', type=Path, help='Built standalone nitro-disc-import.exe (default: ROOT/disc-importer/dist)')
     parser.add_argument('--prepare-only', action='store_true')
     args = parser.parse_args()
     try:
@@ -114,8 +119,11 @@ def main():
         objdump = require_file(args.runtime_bin.resolve() / 'llvm-objdump.exe',
                                args.runtime_bin.resolve())
         compiler = None if args.prepare_only else find_iscc(args.iscc)
+        helper = args.extractor.resolve() if args.extractor else root / 'disc-importer/dist/nitro-disc-import.exe'
+        require_file(helper, helper.parent)
+        subprocess.run([str(helper), '--self-test'], check=True)
         count = prepare(root, payload, REPO, Path(system_root) / 'System32',
-                        lambda path: imports(objdump, path))
+                        lambda path: imports(objdump, path), helper)
         print(f'NITRO_PAYLOAD_OK: {payload} ({count} base files plus DLLs; zero retail asset files)', flush=True)
         if not compiler:
             return 0

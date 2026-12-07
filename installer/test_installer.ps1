@@ -28,6 +28,8 @@ Copy-Item (Join-Path $env:SystemRoot 'System32\where.exe') (Join-Path $payload '
 [IO.File]::WriteAllText((Join-Path $payload 'symbols.tsv'),'fixture')
 [IO.File]::WriteAllText((Join-Path $payload 'GAME-DATA.txt'),'instructions')
 Copy-Item (Join-Path $payload 'nitro.exe') (Join-Path $payload 'nitro-pad-capture.exe')
+Copy-Item (Join-Path $payload 'nitro.exe') (Join-Path $payload 'nitro-disc-import.exe')
+[IO.File]::WriteAllText((Join-Path $payload 'EXTRACTOR-LICENSES.txt'),'notices')
 Copy-Item (Join-Path $env:SystemRoot 'System32\version.dll') (Join-Path $payload 'fixture.dll')
 foreach($name in @('nitro_control_schemes.ps1','nitro_custom_bindings.ps1','nitro_custom_pad.ps1','nitro_pad_capture.ps1','NitroKeyCapture.cs','nitro_data_import.ps1','NitroDataImport.cs','nitro_keys_arrows.txt','nitro_keys_wasd.txt','nitro_keys_wii_classic.txt','extra.ps1')){
     [IO.File]::WriteAllText((Join-Path $payload "launcher\$name"),'fixture')

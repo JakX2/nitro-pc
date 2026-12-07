@@ -9,13 +9,32 @@ layout, launcher settings and input profiles. It is not a new game build.
 - Windows 10/11 x64, existing working native Nitro build.
 - Inno Setup 6.3 or later (https://jrsoftware.org/isinfo.php).
 - Python 3.9+ and the MSYS2 CLANG64 toolchain on the **build machine**.
+- Official Windows x64 CPython 3.12 for building the standalone disc
+  extractor once (not required on players' PCs).
 - A complete owner-extracted North American retail R7XE69 Wii disc is
   required for playing, but **not** for building the installer.
 - Close Nitro before staging or installing.
 
 ## Build your private installer
 
-In the existing CLANG64 shell:
+Build the image extractor once, using official Windows x64 CPython 3.12.
+The following commands work from CLANG64 with the Windows Python launcher
+installed (install Python 3.12 from python.org if py.exe -3.12 is absent):
+
+    cd ~/nitro-pc
+    git pull --ff-only
+    py.exe -3.12 -m venv C:/Nitro/extractor-venv
+    /c/Nitro/extractor-venv/Scripts/python.exe -m pip install -r tools/disc-import-requirements.txt
+    /c/Nitro/extractor-venv/Scripts/python.exe tools/build_disc_importer.py --wiikit C:/Nitro/wiikit --output C:/Nitro/disc-importer
+
+The pinned WiiKit checkout must have no tracked modifications. The
+helper is frozen with PyInstaller, accelerated AES and Zstandard.
+It performs an executable self-test and collects dependency notices.
+No disc image or game files are used in this build. If the output
+directory already exists, choose another and pass the new helper
+location to the installer builder with --extractor PATH.
+
+Then in the existing CLANG64 shell:
 
     cd ~/nitro-pc
     git pull --ff-only
@@ -48,32 +67,34 @@ developer build. Setup provides Start menu Play and Settings shortcuts
 and an optional desktop shortcut. The Settings shortcut opens the
 existing graphical launcher. The Play shortcut runs nitro.exe directly.
 
-The payload includes the two executables, recursively resolved staged
+The payload includes the native game and controller helper, standalone
+nitro-disc-import.exe with dependency notices, recursively resolved staged
 non-system DLLs, generated symbols.tsv, allowlisted launcher files and
 GAME-DATA.txt. Both staging and the installer itself use file allowlists;
 no retail disc files, fonts, loose icons, saves, INIs, logs, custom maps,
 generated C++ or unrelated DLLs are intentionally packaged.
 
-Before playing, select the folder containing your own extracted retail
-R7XE69 disc's sys and files directories. Setup offers the import wizard
-after installation, and double-clicking nitro.exe or pressing Play
-opens it automatically if game-data is empty. The portable launcher
-also has an Import game data button.
+Setup's default post-install action opens the import wizard. Choose a
+user-owned R7XE69 disc image (.rvz, .iso, .wbfs or .wia), or choose an
+already-extracted folder. The same wizard opens when double-clicking
+nitro.exe or pressing Play with empty game-data, and is available via
+the Import game data button.
 
-The wizard checks the DOL SHA-256, boot ID, FST structure, exact file
-paths and sizes, copies only listed files plus the five system files
-to a temporary sibling directory, validates the copy, and publishes it
-only when complete. It shows progress without blocking the UI, checks
-available space and refuses to replace a nonempty destination. A failed
-import does not change source files or overwrite existing game-data.
-This is structural and size validation, not a hash of every retail asset.
-You may still manually copy sys/ and files/ instead; Play validates them.
-Imported data survives update and uninstall.
+The standalone extractor reads the supplied image locally using the
+pinned WiiKit reader. It checks the disc ID, DOL hash, FST bounds, file
+paths and declared sizes before extracting only the five system files
+and FST file tree. The C# importer validates the resulting tree and
+atomically publishes it after success. Both paths show progress and
+refuse to overwrite nonempty game-data. No original image is modified,
+and no ISO conversion intermediate or separate second full copy is
+needed. Users may still manually copy sys/ and files/ instead.
 
-ISO, WBFS and RVZ images are not read directly by this wizard. Extract
-the image with your own existing disc extraction tools first, then
-select the extracted directory. The pinned WiiKit Python extractor
-supports these formats, but is not bundled with the player installer.
+No Python installation, Dolphin, internet connection or compiler is
+required on the player machine for extraction. Supported container
+extensions are implemented, but actual retail RVZ/ISO/WBFS/WIA extraction
+and the exact compatibility of individual compressed image variants
+require owner testing. Split WBFS files are not explicitly supported.
+No game assets are bundled or downloaded.
 
 First launch uses the existing runtime defaults and the Arrows keyboard
 preset. Select PS4/Xbox/automatic mode in Nitro Settings if preferred.
@@ -100,7 +121,8 @@ game before running setup; do not force-close an active race.
 
 1. Build the installer and install to a fresh path containing spaces.
 2. Launch from Explorer and Start menu, without a CLANG64 terminal.
-3. Confirm game-data is empty. Launch directly and use the import wizard.
+3. Confirm game-data is initially empty. Use the setup import wizard with
+   a user-owned RVZ or ISO, then launch directly.
    Open Nitro Settings, select a profile, save and double-click Play.
 4. Complete a race, close the game, confirm saved settings and progress.
 5. Install the same setup again; verify settings and saves survive.
@@ -112,3 +134,9 @@ CI uses synthetic fixtures for payload construction and an actual Inno
 Setup install/update/uninstall cycle. Retail binaries and assets are
 not present in CI. The private installer and clean-machine gameplay
 are not yet verified.
+
+The extractor's bundled dependency notices are collected from installed
+package metadata and CPython. Review licenses for all distributed code
+and native libraries before publishing. The precompiled game executable
+and symbol table remain game-derived; the installer does not perform
+local native recompilation.

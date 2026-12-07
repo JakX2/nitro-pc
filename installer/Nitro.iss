@@ -31,6 +31,8 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription:
 ; icons, personal data or additional directories, even if present in payload.
 Source: "{#PayloadDir}\nitro.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#PayloadDir}\nitro-pad-capture.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#PayloadDir}\nitro-disc-import.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#PayloadDir}\EXTRACTOR-LICENSES.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#PayloadDir}\*.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#PayloadDir}\symbols.tsv"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#PayloadDir}\Nitro Launcher.cmd"; DestDir: "{app}"; Flags: ignoreversion

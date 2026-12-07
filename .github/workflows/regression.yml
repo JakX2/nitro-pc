@@ -25,6 +25,7 @@ jobs:
       - run: python -m unittest discover -s tools -p test_stage_assets.py -v
       - run: python -m unittest discover -s tools -p test_stage_windows_runtime.py -v
       - run: python -m unittest discover -s tools -p test_build_installer.py -v
+      - run: python -m unittest discover -s tools -p test_disc_import.py -v
       - run: python -m unittest discover -s tools -p test_audio_log_summary.py -v
       - uses: actions/checkout@v4
         with:
@@ -100,3 +101,25 @@ jobs:
           cmake -S tests -B "$RUNNER_TEMP/nitro-tests" -DCMAKE_BUILD_TYPE=Debug -DWIIKIT_RUNTIME="$GITHUB_WORKSPACE/.deps/wiikit/runtime" -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/sdl-install"
           cmake --build "$RUNNER_TEMP/nitro-tests" --parallel 2
           ctest --test-dir "$RUNNER_TEMP/nitro-tests" --output-on-failure
+
+  disc-importer:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: vs-sr-dev/wiikit
+          ref: a60fb598e1e1482be8e674187b088bc5a81cd4f4
+          path: .deps/wiikit
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Install extractor build dependencies
+        run: python -m pip install -r tools/disc-import-requirements.txt
+      - name: Freeze extractor and run native dependency smoke test
+        run: python tools/build_disc_importer.py --wiikit .deps/wiikit --output "$env:RUNNER_TEMP/nitro-extractor"
