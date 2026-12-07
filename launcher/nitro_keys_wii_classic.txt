@@ -1,0 +1,5 @@
+# Original Classic Controller layout via the pinned WiiKit SDL adapter.
+[Classic Controller]
+Input = Pad
+Face Buttons = Position
+Dead Zone = 0.15
