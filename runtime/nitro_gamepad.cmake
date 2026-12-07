@@ -25,6 +25,18 @@ if(_channel_pos EQUAL -1)
   message(FATAL_ERROR "Nitro: missing per-channel gamepad sampling anchor")
 endif()
 string(REPLACE "${_channel_anchor}" "classic_from_pad(chan_pad[i],i)" _pad_text "${_pad_text}")
+# A newly assigned physical controller must not inherit the previous
+# occupant's motor request. Reset only this slot, never other players.
+set(_rumble_add "    chan_pad[chan] = g;")
+set(_rumble_remove "            SDL_CloseGamepad(chan_pad[i]);")
+foreach(_anchor IN ITEMS _rumble_add _rumble_remove)
+  string(FIND "${_pad_text}" "${${_anchor}}" _rumble_at)
+  if(_rumble_at LESS 0)
+    message(FATAL_ERROR "Nitro: missing controller lifecycle anchor")
+  endif()
+endforeach()
+string(REPLACE "${_rumble_add}" "    rumble_want[chan] = false;\n${_rumble_add}" _pad_text "${_pad_text}")
+string(REPLACE "${_rumble_remove}" "            rumble_want[i] = false;\n            SDL_RumbleGamepad(chan_pad[i], 0, 0, 0);\n${_rumble_remove}" _pad_text "${_pad_text}")
 # Reuse Undercover's post-merge HOME filter. Existing owner key files are
 # not rewritten; even a stale HOME assignment or SDL Guide is suppressed.
 set(_home_anchor [=[    update_rumble();

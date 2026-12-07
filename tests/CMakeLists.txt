@@ -91,3 +91,12 @@ else()
 endif()
 add_test(NAME test_pc_player_maps COMMAND test_pc_player_maps)
 set_tests_properties(test_pc_player_maps PROPERTIES ENVIRONMENT "NITRO_PC_PAD_MAP=1223456767|L;NITRO_PC_PAD_MAP_P1=1223456767|L;NITRO_PC_PAD_MAP_P2=2123457667|R;NITRO_PC_PAD_MAP_P3=invalid;NITRO_PC_PAD_MAP_P4=")
+
+# Compile the complete video translation unit after applying the real
+# port controller patch, not just its individual mapping helpers.
+add_library(wiikit_hw OBJECT "${WIIKIT_RUNTIME}/video.cpp")
+target_include_directories(wiikit_hw PRIVATE ../runtime "${WIIKIT_RUNTIME}")
+target_compile_features(wiikit_hw PRIVATE cxx_std_20)
+target_link_libraries(wiikit_hw PRIVATE SDL3::SDL3)
+set(NITRO_RUNTIME_PATCH_DIR "${CMAKE_CURRENT_BINARY_DIR}/unused-private")
+include("../runtime/nitro_gamepad.cmake")

@@ -277,3 +277,20 @@ CI exercises two real SDL virtual gamepads with different maps,
 independent inputs and disconnects, and validates profile loading
 and launch environment isolation. Actual split-screen races still
 require Windows gameplay verification.
+
+## Reconnection safeguards
+
+When a Classic channel is observed disconnected by the guest callback
+delivery path or KPAD polling, clear only its previous sample history.
+A held button on the next controller in that slot can then generate a
+new trigger edge instead of inheriting the old held mask. Other players'
+history remains intact. A disconnect and reconnect occurring entirely
+between guest observations is not covered by this sample-level guard.
+The video input patch also clears the slot's motor request at physical
+removal and assignment, and requests rumble stop before closing the
+removed SDL gamepad. Existing channel order is unchanged.
+
+CI now compiles the complete pinned video.cpp with the real Nitro
+controller transformations, in addition to the mapping-level virtual
+SDL tests and the WPAD guest-memory harness. This is a compilation
+check, not a graphics execution or full native game link.

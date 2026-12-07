@@ -70,11 +70,24 @@ int main(){
     invoke("WPADRead",0,sample);assert(ld8(sample+0x28)==1&&ld8(sample+0x32)==0xa5);
     invoke("WPADRead",1,sample);assert(ld8(sample+0x28)==2&&ld8(sample+0x36)==0xa5);
     assert(invoke("WPADGetDataFormat",0)==5&&invoke("WPADGetDataFormat",1)==8);
+    // Same button held on a replacement pad must produce a fresh edge,
+    // not inherit the previous device's held mask.
+    pads[1].buttons=0x40;
+    assert(invoke("KPADRead",1,sample,1)==1&&ld32(sample+0x64)==0x40);
     pads[1].connected=false;
     assert(invoke("WPADProbe",1,sample)==uint32_t(-1));
     assert(events.back().cb==101&&events.back().value==uint32_t(-1));
     pads[1].connected=true;
     assert(invoke("WPADProbe",1,sample)==0&&events.back().cb==201);
+    assert(invoke("KPADRead",1,sample,1)==1&&ld32(sample+0x64)==0x40);
+    // Other channels retain their own button history.
+    assert(invoke("KPADRead",2,sample,1)==1&&ld32(sample+0x64)==0);
+    // Also cover polling without a registered connection callback.
+    invoke("WPADSetConnectCallback",1,0);
+    pads[1].connected=false;
+    assert(invoke("KPADRead",1,sample,1)==0);
+    pads[1].connected=true;
+    assert(invoke("KPADRead",1,sample,1)==1&&ld32(sample+0x64)==0x40);
     nitro_wpad_set_mixed(false);wpad_set_classic(true);
     assert(invoke("WPADProbe",0,sample)==0&&ld32(sample)==2);
     wpad_set_classic(false);

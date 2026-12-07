@@ -43,6 +43,20 @@ uint32_t device(uint32_t chan) {
   string(REPLACE "${old}" "PadState p = chan == 0 && !classic_channel(chan) ? video_pad() : PadState{};" body "${body}")
   replace_one("    if (classic_game) {                               // ex_status.cl" "    if (dev == WPAD_DEV_CLASSIC) {                     // ex_status.cl")
   replace_one("    if (chan == 0 && !classic_game) st16" "    if (chan == 0 && !classic_channel(chan)) st16")
+  # Move the existing per-channel sample history before callback delivery,
+  # so a disconnected slot cannot retain the former controller's held buttons.
+  replace_one([=[struct Prev { uint32_t hold = 0, cl_hold = 0; float x = 0, y = 0; float acc[3] = {0, -1, 0}; bool swing = false; };
+Prev prev[4];]=] "")
+  replace_one("Channel chans[4];" [=[Channel chans[4];
+struct Prev { uint32_t hold = 0, cl_hold = 0; float x = 0, y = 0; float acc[3] = {0, -1, 0}; bool swing = false; };
+Prev prev[4];]=])
+  replace_one("        bool here = present(i);" [=[        bool here = present(i);
+        if (!here && classic_channel(i)) prev[i] = Prev{};]=])
+  replace_one("    if (!present(chan) || !s || !len) { ret(c, 0); return; }" [=[    if (!present(chan)) {
+        if (chan < 4 && classic_channel(chan)) prev[chan] = Prev{};
+        ret(c, 0); return;
+    }
+    if (!s || !len) { ret(c, 0); return; }]=])
   replace_one("void wpad_set_nunchuk(bool on) { nunchuk_game = on; }"
               "void wpad_set_nunchuk(bool on) { nunchuk_game = on; }\nvoid nitro_wpad_set_mixed(bool on) { mixed_game = on; }")
   file(CONFIGURE OUTPUT "${output}" CONTENT "${body}" @ONLY)
