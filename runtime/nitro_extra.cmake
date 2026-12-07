@@ -27,7 +27,7 @@ foreach(_name IN ITEMS hw.cpp disc.cpp video.cpp audio.cpp)
     if(_open_pos EQUAL -1 OR _read_pos EQUAL -1)
       message(FATAL_ERROR "Unexpected Nitro disc patch anchors")
     endif()
-    string(PREPEND _nitro_disc "#include \"nitro_pc_text.h\"\n")
+    string(PREPEND _nitro_disc "#include \"nitro_pc_text.h\"\n#include \"nitro_pc_art.h\"\n")
     string(REPLACE "${_open_anchor}" [=[    nitro_pc_text::bytes.clear();
     nitro_pc_text::source_path.clear();
     const char* pc = std::getenv("NITRO_PC_NUNCHUK");
@@ -38,8 +38,22 @@ foreach(_name IN ITEMS hw.cpp disc.cpp video.cpp audio.cpp)
             rt_log("nitro input: English keyboard prompts (%s)", profile);
         else rt_log("nitro input: English keyboard prompts unavailable; original retained");
     }
+    nitro_pc_art::diagrams = {};
+    nitro_pc_art::glyphs = {};
+    const auto art_mode = nitro_pc_art::mode();
+    if (!art_mode.empty()) {
+        const std::string library = root + "/files/FRONTEND/AptScreens/library/";
+        const std::string diagram = library + "StateManager/StateManagerComponent.bin";
+        const std::string glyph = library + "WiiText.bin";
+        const bool diagram_ok = nitro_pc_art::prepare_diagrams(diagram, slurp(diagram), art_mode);
+        const bool glyph_ok = nitro_pc_art::prepare_glyphs(glyph, slurp(glyph), art_mode);
+        if (!diagram_ok || !glyph_ok) {
+            nitro_pc_art::diagrams = {}; nitro_pc_art::glyphs = {};
+            rt_log("nitro input: PC artwork unavailable; original retained");
+        } else rt_log("nitro input: PC artwork (%s)", art_mode.c_str());
+    }
     std::sort(g_regions.begin(), g_regions.end(),]=] _nitro_disc "${_nitro_disc}")
-    string(REPLACE "${_read_anchor}" "${_read_anchor}\n        nitro_pc_text::overlay(it->path, a - it->off, out + (a - off), got);" _nitro_disc "${_nitro_disc}")
+    string(REPLACE "${_read_anchor}" "${_read_anchor}\n        nitro_pc_text::overlay(it->path, a - it->off, out + (a - off), got);\n        nitro_pc_art::diagrams.read(it->path, a - it->off, out + (a - off), got);\n        nitro_pc_art::glyphs.read(it->path, a - it->off, out + (a - off), got);" _nitro_disc "${_nitro_disc}")
     set(_patch "${CMAKE_CURRENT_BINARY_DIR}/nitro-pc-disc.cpp")
     file(CONFIGURE OUTPUT "${_patch}" CONTENT "${_nitro_disc}" @ONLY)
   endif()
