@@ -18,7 +18,21 @@ endif()
 string(REPLACE "${_pad_anchor}" [=[ClassicState classic_from_pad(SDL_Gamepad* g) {
     static const char* pc_pad = std::getenv("NITRO_PC_GAMEPAD");
     if (pc_pad && !std::strcmp(pc_pad,"1")) return nitro_pc_gamepad::sample(g,dead_zone);]=] _pad_text "${_pad_text}")
-string(PREPEND _pad_text "#include \"nitro_pc_gamepad.h\"\n")
+# Reuse Undercover's post-merge HOME filter. Existing owner key files are
+# not rewritten; even a stale HOME assignment or SDL Guide is suppressed.
+set(_home_anchor [=[    update_rumble();
+    std::lock_guard<std::mutex> lk(pad_mx);]=])
+string(FIND "${_pad_text}" "${_home_anchor}" _home_pos)
+if(_home_pos EQUAL -1)
+  message(FATAL_ERROR "Nitro: unexpected HOME filter input anchor")
+endif()
+string(REPLACE "${_home_anchor}" [=[    static const char* home = std::getenv("NITRO_WII_HOME_MENU");
+    nitro_pc_home::filter(p, c, home && !std::strcmp(home,"1"));
+    update_rumble();
+    std::lock_guard<std::mutex> lk(pad_mx);]=] _pad_text "${_pad_text}")
+# New default key files do not bind H to HOME.
+string(REPLACE [=["Home  = H\n"]=] [=["Home  =\n"]=] _pad_text "${_pad_text}")
+string(PREPEND _pad_text "#include \"nitro_pc_gamepad.h\"\n#include \"nitro_pc_home.h\"\n")
 set(_pad_out "${CMAKE_CURRENT_BINARY_DIR}/nitro-pc-video.cpp")
 file(CONFIGURE OUTPUT "${_pad_out}" CONTENT "${_pad_text}" @ONLY)
 list(REMOVE_ITEM _pad_sources "${_pad_video}")
