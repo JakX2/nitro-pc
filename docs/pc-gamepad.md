@@ -125,3 +125,15 @@ launcher/test_nitro_control_schemes.ps1 with Windows PowerShell to
 check all 32 scheme/profile combinations and seven dry runs. These
 tests have been written but not run here. Rebuild the existing
 CMake target wiiboot before testing the new Classic mode.
+
+## Asset-free controller regression follow-up
+
+The PC mapper now rejects non-finite dead-zone settings by falling back to
+0.15; finite values retain their prior clamp. This protects both guest
+stick coordinates from NaN without changing normal control mappings.
+The virtual-pad test now includes malformed configuration, simultaneous
+pedals/steering/nitro and release of overlapping nitro aliases. A CMake
+harness uses actual pinned WiiKit headers and SDL3 (no fabricated guest
+structs). CI builds SDL 3.2.30 from commit
+f5e5f6588921eed3d7d048ce43d9eb1ff0da0ffc and runs the input and startup
+helper tests. This is not a physical controller or Windows race test.

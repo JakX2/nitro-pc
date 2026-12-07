@@ -28,10 +28,12 @@ inline ClassicState sample(SDL_Gamepad* g, float dead_zone) {
     if (down(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)) s.rt = 1.0f;
     if (s.lt > 0.15f) s.buttons |= 0x2000; // Classic L brake
     if (s.rt > 0.15f) s.buttons |= 0x0200; // Classic R gas
+    // std::clamp does not sanitize NaN; malformed Dead Zone settings
+    // must not publish non-finite stick coordinates to the guest.
+    const float dz = std::isfinite(dead_zone) ? std::clamp(dead_zone,0.0f,0.95f) : 0.15f;
     const auto stick = [&](SDL_GamepadAxis ax, SDL_GamepadAxis ay, float& x, float& y) {
         x = axis(ax); y = -axis(ay);
         const float m = std::hypot(x,y);
-        const float dz = std::clamp(dead_zone,0.0f,0.95f);
         const float k = m <= dz ? 0.0f : std::min(1.0f,(m-dz)/(1.0f-dz))/m;
         x *= k; y *= k;
     };

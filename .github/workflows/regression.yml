@@ -43,3 +43,32 @@ jobs:
         run: .\launcher\test_nitro_control_schemes.ps1
       - name: Custom key profile regression
         run: .\launcher\test_nitro_custom_bindings.ps1
+  runtime:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: vs-sr-dev/wiikit
+          ref: a60fb598e1e1482be8e674187b088bc5a81cd4f4
+          path: .deps/wiikit
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: libsdl-org/SDL
+          ref: f5e5f6588921eed3d7d048ce43d9eb1ff0da0ffc
+          path: .deps/sdl
+          persist-credentials: false
+      - name: Build pinned SDL3 (controller tests only)
+        run: |
+          cmake -S .deps/sdl -B "$RUNNER_TEMP/sdl-build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/sdl-install" -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF -DSDL_VIDEO=OFF -DSDL_AUDIO=OFF -DSDL_RENDER=OFF -DSDL_GPU=OFF -DSDL_CAMERA=OFF
+          cmake --build "$RUNNER_TEMP/sdl-build" --parallel 4
+          cmake --install "$RUNNER_TEMP/sdl-build"
+      - name: Compile and run native input regressions
+        run: |
+          cmake -S tests -B "$RUNNER_TEMP/nitro-tests" -DCMAKE_BUILD_TYPE=Debug -DWIIKIT_RUNTIME="$GITHUB_WORKSPACE/.deps/wiikit/runtime" -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/sdl-install"
+          cmake --build "$RUNNER_TEMP/nitro-tests" --parallel 2
+          ctest --test-dir "$RUNNER_TEMP/nitro-tests" --output-on-failure

@@ -3,6 +3,7 @@
 #include "nitro_pc_gamepad.h"
 #include <cassert>
 #include <cstdio>
+#include <limits>
 int main(){
     assert(SDL_Init(SDL_INIT_GAMEPAD));
     SDL_VirtualJoystickDesc d{}; SDL_INIT_INTERFACE(&d);
@@ -20,5 +21,24 @@ int main(){
     axis(SDL_GAMEPAD_AXIS_LEFT_TRIGGER,32767);s=sample();assert(s.lt==1.0f&&(s.buttons&0x2000));
     axis(SDL_GAMEPAD_AXIS_LEFTX,2000);assert(sample().lx==0);axis(SDL_GAMEPAD_AXIS_LEFTX,32767);assert(sample().lx>.99f);
     axis(SDL_GAMEPAD_AXIS_LEFTY,-32768);s=sample();assert(s.ly>.7f&&s.lx>.7f&&std::hypot(s.lx,s.ly)<1.001f);
+    // Invalid configuration must not poison either stick with NaN.
+    axis(SDL_GAMEPAD_AXIS_LEFTX,0); axis(SDL_GAMEPAD_AXIS_LEFTY,0);
+    axis(SDL_GAMEPAD_AXIS_RIGHTX,0); axis(SDL_GAMEPAD_AXIS_RIGHTY,0);
+    SDL_UpdateJoysticks();
+    for(float dz:{std::numeric_limits<float>::quiet_NaN(),std::numeric_limits<float>::infinity(),-std::numeric_limits<float>::infinity(),-1.0f,1.0f}) {
+        s=nitro_pc_gamepad::sample(g,dz);
+        assert(s.lx==0 && s.ly==0 && s.rx==0 && s.ry==0);
+    }
+    axis(SDL_GAMEPAD_AXIS_RIGHTX,32767); SDL_UpdateJoysticks();
+    s=nitro_pc_gamepad::sample(g,std::numeric_limits<float>::quiet_NaN());
+    assert(s.rx>.99f && s.ry==0);
+    // Releasing either of two nitro aliases must leave the other active.
+    btn(SDL_GAMEPAD_BUTTON_EAST,true); btn(SDL_GAMEPAD_BUTTON_WEST,true);
+    assert(sample().buttons&0x40);
+    btn(SDL_GAMEPAD_BUTTON_EAST,false); assert(sample().buttons&0x40);
+    btn(SDL_GAMEPAD_BUTTON_WEST,false); assert(!(sample().buttons&0x40));
+    // Simultaneous steering, gas, brake, and nitro are allowed.
+    axis(SDL_GAMEPAD_AXIS_LEFTX,-32768); btn(SDL_GAMEPAD_BUTTON_EAST,true);
+    s=sample(); assert(s.lx<-.99f && (s.buttons&0x2240)==0x2240);
     assert(SDL_DetachVirtualJoystick(id));assert(!sample().connected); SDL_CloseGamepad(g);SDL_Quit();puts("Nitro SDL virtual gamepad: passed 12 button mappings, release, triggers, sticks, disconnect");
 }
