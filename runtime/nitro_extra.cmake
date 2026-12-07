@@ -151,3 +151,5 @@ nitro_patch_mixed_wpad("${_mixed_original}" "${_mixed_out}")
 list(REMOVE_ITEM _mixed_sources "${_mixed_original}")
 list(APPEND _mixed_sources "${_mixed_out}")
 set_property(TARGET wiikit_hw PROPERTY SOURCES "${_mixed_sources}")
+
+include("${CMAKE_CURRENT_LIST_DIR}/nitro_direct_launch.cmake")

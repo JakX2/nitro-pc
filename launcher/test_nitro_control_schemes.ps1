@@ -170,7 +170,26 @@ try {
         if(-not $output.Contains($expected)){throw "Advanced setting lost: $expected"}
     }
     Assert-Equal ([IO.File]::ReadAllText($iniPath)) $advancedIni 'Advanced settings dry run must preserve INI'
-    Write-Host 'NITRO_SCHEMES_TEST passed input plans, player maps, detection and launcher dry runs including saved advanced settings'
+    # A portable install uses its own executable, assets and symbols.
+    # No actual binary, hardware, or retail data is needed for DryRun.
+    $portableRoot=Join-Path $root 'Portable Nitro'
+    [void][IO.Directory]::CreateDirectory($portableRoot)
+    [IO.File]::WriteAllText((Join-Path $portableRoot 'nitro.exe'),'fixture')
+    [IO.File]::WriteAllText((Join-Path $portableRoot 'nitro_pc.ini'),"control_scheme = keyboard`r`nkeyboard_profile = arrows")
+    $out=& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $launcher -Root $portableRoot -DryRun
+    if($LASTEXITCODE -ne 0){throw 'Portable dry run failed'}
+    $output=$out -join [Environment]::NewLine
+    foreach($expected in @("Executable: $(Join-Path $portableRoot 'nitro.exe')",('"' + (Join-Path $portableRoot 'game-data') + '"'),('"' + (Join-Path $portableRoot 'symbols.tsv') + '"'),'NITRO_PC_PROMPTS=arrows')){
+        if(-not $output.Contains($expected)){throw "Wrong portable path: $expected"}
+    }
+    # Auto-discover the portable root when launching its own copied script.
+    Copy-Item -LiteralPath $PSScriptRoot -Destination (Join-Path $portableRoot 'launcher') -Recurse
+    $portableLauncher=Join-Path $portableRoot 'launcher\nitro_launcher.ps1'
+    $out=& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $portableLauncher -DryRun
+    if($LASTEXITCODE -ne 0 -or -not ($out -join [Environment]::NewLine).Contains("Executable: $(Join-Path $portableRoot 'nitro.exe')")) {
+        throw 'Portable root autodetection failed'
+    }
+    Write-Host 'NITRO_SCHEMES_TEST passed plans, input profiles, advanced settings and portable launch paths'
 } finally {
     foreach ($name in @('NITRO_PC_NITRO_DIRECT','NITRO_PC_NITRO_GESTURE','NITRO_PC_ART','NITRO_PC_CUSTOM_ART','NITRO_PC_PAD_MAP','NITRO_PC_MIXED','NITRO_PC_PAD_MAP_P1','NITRO_PC_PAD_MAP_P2','NITRO_PC_PAD_MAP_P3','NITRO_PC_PAD_MAP_P4')) { [Environment]::SetEnvironmentVariable($name,$originalEnvironment[$name],'Process') }
     Remove-Item -LiteralPath $root -Recurse -Force

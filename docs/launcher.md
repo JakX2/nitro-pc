@@ -116,3 +116,52 @@ No executable rebuild is required for this launcher-only update.
 The WinForms layout and interactive modal behavior require Windows
 owner testing; the existing launcher parse and dry-run tests remain
 asset-free.
+
+## Direct executable startup (Windows)
+
+Rebuilding target wiiboot now produces a Windows no-argument entry
+path in nitro.exe and copies the launcher scripts beside it under
+launcher/. Double-clicking nitro.exe starts Windows PowerShell 5.1
+using the same saved INI, validation, automatic detection, input
+presets, runtime flags and logging as Play in the GUI. It waits for the
+actual game process and forwards its exit code. The child game gets
+explicit arguments, so it does not recurse into direct startup.
+Developer CLI invocations with explicit arguments remain unchanged.
+The graphical launcher remains available for changing settings.
+
+The existing layout <root>/build-release/build/nitro.exe resolves
+<root> from the executable location, not the current working
+directory. The copied scripts are refreshed on CMake configuration;
+pull-only launcher edits require a reconfigure to refresh that copy.
+
+For DLLs, after building run in CLANG64:
+
+    python tools/stage_windows_runtime.py --build C:/Nitro/build-release/build --runtime-bin C:/msys64/clang64/bin
+
+This inspects explicit PE imports recursively using llvm-objdump and
+stages missing non-system DLLs alongside the game and controller
+helper, without overwriting existing files or copying system DLLs.
+It does not prove that dynamically loaded drivers or optional libraries
+are available. Keep all required runtime licenses with any future
+distribution. If Windows reports missing DLLs before the entry point
+can run, this staging step and a matching toolchain are essential.
+
+A future owner-local portable installation can use:
+
+    Nitro/
+      nitro.exe
+      nitro-pad-capture.exe
+      SDL3.dll (and other required runtime DLLs)
+      launcher/ (copied scripts, bindings and capture source)
+      symbols.tsv
+      game-data/sys/ and game-data/files/
+      nitro_pc.ini (created at first successful launch)
+      nand/ and logs/ (created as required)
+
+Copy Nitro Launcher.cmd to that root to open the settings UI, if
+desired. The launcher detects the flat layout and uses no MSYS2 PATH
+override. Direct startup still requires Windows PowerShell and the
+launcher scripts; this is not yet a single-file standalone executable
+or a complete installer. Use a user-writable installation directory.
+Actual Windows double-click launch, dependency staging and fresh
+portable boot require owner validation.

@@ -2,14 +2,39 @@
 # Source: research/wiicompiled-undercover, research/wiicompiled_undercover/undercover_launcher.ps1
 # Original blob: fdc9e90ece79e8785dec78e4deccf25ba31c0cd2
 param([string]$Root = 'C:\Nitro', [string]$RuntimeBin = 'C:\msys64\clang64\bin',
-    [switch]$DryRun)
+    [switch]$DryRun, [switch]$PlayNow)
 $ErrorActionPreference = 'Stop'
+# Direct launch has no visible PowerShell console. Report initialization
+# errors (including malformed INI files) before the PlayNow branch too.
+trap {
+    if ($PlayNow) {
+        Add-Type -AssemblyName System.Windows.Forms
+        [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Nitro startup error')
+        exit 1
+    }
+    break
+}
+if ($DryRun -and $PlayNow) {throw 'Choose DryRun or PlayNow, not both.'}
+# A copied launcher beside a packaged executable automatically uses
+# its own directory, without changing the existing developer layout.
+$scriptRoot=Split-Path -Parent $PSScriptRoot
+if (-not $PSBoundParameters.ContainsKey('Root') -and [IO.File]::Exists((Join-Path $scriptRoot 'nitro.exe'))) {
+    $Root=$scriptRoot
+}
 $Root = [IO.Path]::GetFullPath($Root)
 if (-not [IO.Directory]::Exists($Root)) { throw "Missing Nitro root: $Root" }
 $config = Join-Path $Root 'nitro_pc.ini'
-$exe = Join-Path $Root 'build-release\build\nitro.exe'
-$disc = Join-Path $Root 'nitro unpacked'
-$symbols = Join-Path $Root 'build-release\generated\symbols.tsv'
+$portable=[IO.File]::Exists((Join-Path $Root 'nitro.exe'))
+if ($portable) {
+    $exe=Join-Path $Root 'nitro.exe'
+    $disc=Join-Path $Root 'game-data'
+    $symbols=Join-Path $Root 'symbols.tsv'
+    if (-not $PSBoundParameters.ContainsKey('RuntimeBin')) {$RuntimeBin=''}
+} else {
+    $exe = Join-Path $Root 'build-release\build\nitro.exe'
+    $disc = Join-Path $Root 'nitro unpacked'
+    $symbols = Join-Path $Root 'build-release\generated\symbols.tsv'
+}
 $keys = Join-Path $Root 'keys.txt'
 $customKeys = Join-Path $Root 'nitro_keys_custom.txt'
 $customPad = Join-Path $Root 'nitro_pad_custom.txt'
@@ -167,8 +192,8 @@ function Start-Nitro($settings) {
             if ($digest -cne $expected[$plan.profile]) { throw 'The preset was modified. Restore the shipped file or use the custom profile to avoid incorrect in-game prompts.' }
         }
     }
-    Save-Config $savedSettings
     Set-LaunchEnvironment $settings
+    Save-Config $savedSettings
     if ($RuntimeBin -and [IO.Directory]::Exists($RuntimeBin)) { $env:PATH = "$RuntimeBin;$env:PATH" }
     $logDir = Join-Path $Root 'logs'
     [void][IO.Directory]::CreateDirectory($logDir)
@@ -197,6 +222,23 @@ if ($DryRun) {
     exit 0
 }
 
+if ($PlayNow) {
+    Add-Type -AssemblyName System.Windows.Forms
+    try {
+        $directProcess=Start-Nitro $values
+        try {
+            $directProcess.WaitForExit()
+            $exitCode=$directProcess.ExitCode
+        } finally {$directProcess.Dispose()}
+        if ($exitCode -ne 0) {
+            [void][Windows.Forms.MessageBox]::Show("Nitro exited with code $exitCode. See the logs folder under $Root.",'Nitro')
+        }
+        exit $exitCode
+    } catch {
+        [void][Windows.Forms.MessageBox]::Show($_.Exception.Message,'Nitro startup error')
+        exit 1
+    }
+}
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 [Windows.Forms.Application]::EnableVisualStyles()
