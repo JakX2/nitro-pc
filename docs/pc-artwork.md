@@ -227,3 +227,35 @@ boundaries. The owner-private raw archive regression includes the
 additional slot. The updated results screen still requires actual
 Windows visual verification. Continue prompts using shared gas/
 accept textures outside these verified slots may remain imperfect.
+
+## Keyboard-specific race-results follow-up
+
+The owner verified the PS4 Restart and Continue glyphs in a completed
+Windows race. A subsequent keyboard race still displayed the original
+Minus and the primary accelerator key as Continue.
+
+Retail GLOBALB contains another byte-identical Minus image, named R2
+(texture metadata name at 0x256e0d, CI4 palette 0x25a600, pixels
+0x260a00). The keyboard profile now patches both this Remote/Nunchuk
+slot and CLASSIC_MINUS. Custom keyboard Restart follows the configured
+Minus binding.
+
+CROSS is genuinely shared by the FEng Continue prompt and the APT
+Controls accelerator icon. To separate them, the exact retail
+M03b_Controls.const (3874 bytes, FNV-1a 3ec8ba45cf25af5b) is overlaid
+in memory. Its big-endian constant pointer at 0x30c originally points
+to CROSS (0xacc); it is redirected to the existing CLASSIC_R name
+(0xa40). No string, file size, or archive offset changes. When the
+verified constant table is available, keyboard GLOBALB uses CROSS for
+Enter and CLASSIC_R for the primary accelerator key. The inactive
+Classic controls page therefore also displays the keyboard accelerator
+glyph while a keyboard PC profile is active. Original Wii and PC
+controller modes are unchanged. If the constant is unavailable the
+shared accelerator glyph is retained instead of attempting the redirect.
+
+The owner-private originals were inspected to verify the two identical
+Minus images and the APT pointer/string offsets. Synthetic tests cover
+the exact changed ranges, keyboard-only mode and pointer validation.
+The optional third asset argument to test_pc_global_art exercises the
+real constant alongside the original GLOBALB and WiiText files. The
+new overlay is not yet verified by a Windows race or Controls screen.

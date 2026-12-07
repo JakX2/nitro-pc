@@ -6,7 +6,27 @@ namespace nitro_pc_global {
 using nitro_pc_art::Canvas;
 constexpr size_t archive_size = 3411740;
 constexpr uint64_t archive_hash = UINT64_C(0xcc7b20a76233cca1);
-inline nitro_pc_art::Overlay disc_overlay;
+inline nitro_pc_art::Overlay disc_overlay, controls_overlay;
+// The original Controls APT constants reuse CROSS for accelerate. In
+// keyboard mode point that constant at CLASSIC_R instead. Its existing
+// string is in the very same table, so no file sizes or offsets move.
+inline bool redirect_controls_gas(std::vector<uint8_t>& b) {
+    constexpr size_t entry=0x30c, cross=0xacc, classic_r=0xa40;
+    const uint8_t expected[]={0,0,0x0a,0xcc};
+    if(b.size()!=3874||std::memcmp(b.data()+entry,expected,4)||
+       std::memcmp(b.data()+cross,"CROSS",6)||
+       std::memcmp(b.data()+classic_r,"CLASSIC_R",10))return false;
+    b[entry+2]=0x0a;b[entry+3]=0x40;
+    return true;
+}
+inline bool prepare_controls(std::string path,std::vector<uint8_t> b) {
+    controls_overlay={};
+    if(b.size()!=3874||nitro_pc_art::hash(b)!=UINT64_C(0x3ec8ba45cf25af5b)||
+       !redirect_controls_gas(b))return false;
+    controls_overlay={std::move(path),std::move(b)};
+    return true;
+}
+inline bool keyboard_menu_separated(){return !controls_overlay.bytes.empty();}
 
 // The GLOBALB textures have a single RGB5A3 TLUT, unlike the paired
 // color/alpha textures in the APT library. Index zero is transparent.
@@ -92,12 +112,25 @@ inline bool patch_navigation(std::vector<uint8_t>& bytes,unsigned layout) {
 inline bool patch_restart(uint8_t* data,size_t size,const Canvas& icon) {
     return encode(data,size,0x25dc00,0x27b400,icon,4);
 }
+// Remote/Nunchuk R2 is a separate, byte-identical retail minus image.
+// CLASSIC_MINUS alone does not affect the keyboard's results footer.
+inline bool patch_keyboard_restart(uint8_t* data,size_t size,const Canvas& icon) {
+    return patch_restart(data,size,icon)&&encode(data,size,0x25a600,0x260a00,icon,4);
+}
+inline bool patch_keyboard_accept(uint8_t* data,size_t size,const Canvas& gas,bool separate) {
+    // When the verified Controls constant is available, show Enter in
+    // menus and the actual gas binding on the Controls page. Otherwise
+    // preserve the old accelerator glyph rather than show false guidance.
+    if(!separate)return encode(data,size,0x25c000,0x263100,gas,4);
+    return encode(data,size,0x25f000,0x27fc00,gas,4)&&
+           encode(data,size,0x25c000,0x263100,nitro_pc_art::glyph('e',true),4);
+}
 inline uint64_t fingerprint(const uint8_t* data,size_t n) {
     uint64_t h=UINT64_C(14695981039346656037);
     for(size_t i=0;i<n;++i) h=(h^data[i])*UINT64_C(1099511628211);
     return h;
 }
-inline bool apply(uint8_t* data,size_t size,const std::string& mode,bool wasd) {
+inline bool apply(uint8_t* data,size_t size,const std::string& mode,bool wasd,bool separate=keyboard_menu_separated()) {
     if((mode!="keyboard"&&mode!="custom"&&mode!="xbox"&&mode!="ps4")||!data||size!=archive_size||
        fingerprint(data,size)!=archive_hash) return false;
     auto put=[&](size_t p,size_t c,const Canvas& a,unsigned depth=4){return encode(data,size,p,c,a,depth);};
@@ -105,22 +138,22 @@ inline bool apply(uint8_t* data,size_t size,const std::string& mode,bool wasd) {
         nitro_pc_art::CustomArt custom;
         if(!nitro_pc_art::custom_art(custom))return false;
         return put(0xe280,0xb7600,nitro_pc_art::keyboard(),8)&&
-            put(0x25c000,0x263100,nitro_pc_art::key_label(custom.labels[0]))&&
+            patch_keyboard_accept(data,size,nitro_pc_art::key_label(custom.labels[0]),separate)&&
             put(0x25da00,0x27a680,nitro_pc_art::key_label(custom.labels[1]))&&
             put(0x25a400,0x260700,nitro_pc_art::key_label(custom.labels[2]))&&
             put(0x25c400,0x263c00,nitro_pc_art::key_label(custom.labels[3]))&&
             put(0x259e00,0x25fe00,nitro_pc_art::key_label(custom.labels[4]))&&
-            patch_restart(data,size,nitro_pc_art::key_label(custom.labels[5]));
+            patch_keyboard_restart(data,size,nitro_pc_art::key_label(custom.labels[5]));
     }
     if(mode=="keyboard") {
         // CTRL_NUNCHUK and the exact glyphs referenced by M03b_Controls.
         return put(0xe280,0xb7600,nitro_pc_art::keyboard(),8)&&
-            put(0x25c000,0x263100,key(wasd?'W':'^'))&& // CROSS = Remote A
+            patch_keyboard_accept(data,size,key(wasd?'W':'^'),separate)&&
             put(0x25da00,0x27a680,key(wasd?'S':'v'))&& // TRIANGLE = Remote B
             put(0x25a400,0x260700,key('E'))&& // R1 = Nunchuk Z
             put(0x25c400,0x263c00,key('X'))&& // SHAKE
             put(0x259e00,0x25fe00,key('Q'))&& // L1 = Nunchuk C
-            patch_restart(data,size,nitro_pc_art::key_label("R"));
+            patch_keyboard_restart(data,size,nitro_pc_art::key_label("R"));
     }
     const bool ps=mode=="ps4";
     if(nitro_pc_art::custom_pad()) {

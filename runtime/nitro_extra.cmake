@@ -56,7 +56,14 @@ foreach(_name IN ITEMS hw.cpp disc.cpp video.cpp audio.cpp)
     nitro_pc_art::diagrams = {};
     nitro_pc_art::glyphs = {};
     nitro_pc_global::disc_overlay = {};
+    nitro_pc_global::controls_overlay = {};
     if (!art_mode.empty()) {
+        if (art_mode=="keyboard" || art_mode=="custom") {
+            const std::string controls=root+"/files/FRONTEND/AptScreens/screens/MainMenu/M03b_Controls.const";
+            if(nitro_pc_global::prepare_controls(controls,slurp(controls)))
+                rt_log("nitro input: separate keyboard menu and accelerator icons");
+            else rt_log("nitro input: Controls constant unavailable; shared accelerator icon retained");
+        }
         const std::string library = root + "/files/FRONTEND/AptScreens/library/";
         const std::string diagram = library + "StateManager/StateManagerComponent.bin";
         const std::string glyph = library + "WiiText.bin";
@@ -70,13 +77,17 @@ foreach(_name IN ITEMS hw.cpp disc.cpp video.cpp audio.cpp)
         const std::string global = root + "/files/GLOBAL/GLOBALB.BUN";
         if (nitro_pc_global::prepare_disc(global, slurp(global), art_mode))
             rt_log("nitro input: GLOBALB controls artwork (%s, disc)", art_mode.c_str());
+        else if(nitro_pc_global::keyboard_menu_separated()) {
+            nitro_pc_global::controls_overlay={};
+            rt_log("nitro input: GLOBALB raw fingerprint unavailable; shared accelerator icon retained");
+        }
         if (!diagram_ok || !glyph_ok) {
             nitro_pc_art::diagrams = {}; nitro_pc_art::glyphs = {};
             rt_log("nitro input: PC artwork unavailable; original retained");
         } else rt_log("nitro input: PC artwork (%s)", art_mode.c_str());
     }
     std::sort(g_regions.begin(), g_regions.end(),]=] _nitro_disc "${_nitro_disc}")
-    string(REPLACE "${_read_anchor}" "${_read_anchor}\n        nitro_pc_text::overlay(it->path, a - it->off, out + (a - off), got);\n        nitro_pc_art::diagrams.read(it->path, a - it->off, out + (a - off), got);\n        nitro_pc_art::glyphs.read(it->path, a - it->off, out + (a - off), got);\n        nitro_pc_global::disc_overlay.read(it->path, a - it->off, out + (a - off), got);" _nitro_disc "${_nitro_disc}")
+    string(REPLACE "${_read_anchor}" "${_read_anchor}\n        nitro_pc_text::overlay(it->path, a - it->off, out + (a - off), got);\n        nitro_pc_art::diagrams.read(it->path, a - it->off, out + (a - off), got);\n        nitro_pc_art::glyphs.read(it->path, a - it->off, out + (a - off), got);\n        nitro_pc_global::disc_overlay.read(it->path, a - it->off, out + (a - off), got);\n        nitro_pc_global::controls_overlay.read(it->path, a - it->off, out + (a - off), got);" _nitro_disc "${_nitro_disc}")
     set(_patch "${CMAKE_CURRENT_BINARY_DIR}/nitro-pc-disc.cpp")
     file(CONFIGURE OUTPUT "${_patch}" CONTENT "${_nitro_disc}" @ONLY)
   endif()

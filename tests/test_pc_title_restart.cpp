@@ -52,5 +52,34 @@ int main() {
         assert(std::find(hashes.begin(),hashes.end(),h)==hashes.end());
         hashes.push_back(h);
     }
-    std::puts("Title prompts, custom confirm labels and GLOBALB restart icon boundaries passed");
+    // Real keyboard-only Remote R2 slot in addition to Classic Minus.
+    archive=pristine;
+    assert(nitro_pc_global::patch_keyboard_restart(archive.data(),archive.size(),key_label("R")));
+    auto expected=pristine;
+    assert(nitro_pc_global::encode(expected.data(),expected.size(),0x25a600,0x260a00,key_label("R"),4));
+    assert(nitro_pc_global::patch_restart(expected.data(),expected.size(),key_label("R")));
+    assert(archive==expected);
+    // Verified constant-pointer layout: redirect CROSS to existing CLASSIC_R.
+    std::vector<uint8_t> constants(3874,0xa5);
+    const uint8_t ptr[]={0,0,0x0a,0xcc};
+    std::memcpy(constants.data()+0x30c,ptr,4);
+    std::memcpy(constants.data()+0xacc,"CROSS",6);
+    std::memcpy(constants.data()+0xa40,"CLASSIC_R",10);
+    auto modified=constants;
+    assert(nitro_pc_global::redirect_controls_gas(modified));
+    assert(modified[0x30f]==0x40);
+    for(size_t i=0;i<constants.size();++i)if(i!=0x30f)assert(constants[i]==modified[i]);
+    assert(!nitro_pc_global::redirect_controls_gas(modified));
+    assert(!nitro_pc_global::prepare_controls("synthetic",constants));
+    assert(!nitro_pc_global::keyboard_menu_separated());
+    for(const auto& gas:{key_label("^"),key_label("W"),key_label("F")}) {
+        for(bool separate:{false,true}) {
+            archive=pristine;expected=pristine;
+            assert(nitro_pc_global::patch_keyboard_accept(archive.data(),archive.size(),gas,separate));
+            assert(nitro_pc_global::encode(expected.data(),expected.size(),0x25c000,0x263100,separate?glyph('e',true):gas,4));
+            if(separate)assert(nitro_pc_global::encode(expected.data(),expected.size(),0x25f000,0x27fc00,gas,4));
+            assert(archive==expected);
+        }
+    }
+    std::puts("Title, both restart slots, separate keyboard accept/gas and constant guards passed");
 }

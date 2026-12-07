@@ -1,6 +1,6 @@
 // Standalone archive regression; supply owner-local retail files, never commit them.
 // clang++ -std=c++17 -O1 -g -fsanitize=address,undefined -I runtime -I <wiikit>/runtime tests/test_pc_global_art.cpp -o test_pc_global_art
-// ./test_pc_global_art GLOBALB.BUN WiiText.bin
+// ./test_pc_global_art GLOBALB.BUN WiiText.bin [M03b_Controls.const]
 #include "nitro_pc_global.h"
 #include <cassert>
 #include <fstream>
@@ -12,10 +12,18 @@ static std::vector<uint8_t> load(const char* path) {
     return {std::istreambuf_iterator<char>(f),{}};
 }
 int main(int argc,char** argv) {
-    assert(argc==3);
+    assert(argc==3||argc==4);
     using namespace nitro_pc_global;
     const auto original=load(argv[1]);
     const auto wii_text=load(argv[2]);
+    if(argc==4) {
+        const auto controls=load(argv[3]);
+        assert(prepare_controls("controls",controls));
+        assert(controls_overlay.bytes.size()==controls.size());
+        for(size_t i=0;i<controls.size();++i)
+            if(i!=0x30f)assert(controls_overlay.bytes[i]==controls[i]);
+        assert(controls_overlay.bytes[0x30f]==0x40);
+    }
     assert(original.size()==archive_size&&fingerprint(original.data(),original.size())==archive_hash);
     for(const std::string profile:{"arrows","wasd","xbox","ps4"}) {
         const bool kb=profile=="arrows"||profile=="wasd";
@@ -33,6 +41,8 @@ int main(int argc,char** argv) {
             slot(0x25c000,0x263100,4); slot(0x25da00,0x27a680,4);
             slot(0x25a400,0x260700,4); slot(0x25c400,0x263c00,4);
             slot(0x259e00,0x25fe00,4);
+            slot(0x25a600,0x260a00,4);
+            if(keyboard_menu_separated())slot(0x25f000,0x27fc00,4);
         } else {
             slot(0x10680,0x1ad780,8);
             slot(0x25ea00,0x27f300,4); slot(0x25ec00,0x27f600,4);
@@ -42,7 +52,11 @@ int main(int argc,char** argv) {
         slot(0x25dc00,0x27b400,4);
         auto expected=original;
         const auto icon=kb?nitro_pc_art::key_label("R"):nitro_pc_art::key_label(profile=="ps4"?"SHR":"VIEW");
-        assert(patch_restart(expected.data(),expected.size(),icon));
+        assert(kb?patch_keyboard_restart(expected.data(),expected.size(),icon):patch_restart(expected.data(),expected.size(),icon));
+        if(kb) {
+            assert(std::equal(expected.begin()+0x25a600,expected.begin()+0x25a620,modified.begin()+0x25a600));
+            assert(std::equal(expected.begin()+0x260a00,expected.begin()+0x260c00,modified.begin()+0x260a00));
+        }
         assert(std::equal(expected.begin()+0x25dc00,expected.begin()+0x25dc20,modified.begin()+0x25dc00));
         assert(std::equal(expected.begin()+0x27b400,expected.begin()+0x27b600,modified.begin()+0x27b400));
         for(size_t i=0;i<original.size();++i) {
