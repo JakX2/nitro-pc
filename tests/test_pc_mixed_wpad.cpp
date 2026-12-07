@@ -24,8 +24,8 @@ PPCFunc ppc_hook(const char* name,PPCFunc f){hooks[name]=f;return noop;}
 PadState video_pad(){return remote;}
 ClassicState video_classic(int chan){return pads[chan];}
 void video_set_rumble(int,bool){}
-uint32_t ppc_mmio_read(uint32_t,int){assert(false);return 0;}
-void ppc_mmio_write(uint32_t,uint32_t,int){assert(false);}
+uint32_t ppc_io_read(uint32_t,int){assert(false);return 0;}
+void ppc_io_write(uint32_t,uint32_t,int){assert(false);}
 void nitro_wpad_set_mixed(bool);
 
 static uint32_t invoke(const char* name,uint32_t chan,uint32_t a=0,uint32_t b=0){
