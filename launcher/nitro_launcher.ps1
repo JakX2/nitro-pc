@@ -102,6 +102,10 @@ function Set-LaunchEnvironment($settings) {
     $env:NITRO_WII_CLASSIC = $plan.wii_classic
     [Environment]::SetEnvironmentVariable('NITRO_PC_PROMPTS',$null,'Process')
     if ($plan.prompts) { $env:NITRO_PC_PROMPTS = $plan.prompts }
+    # Explicit PC artwork selection, no override for generic or original Wii devices.
+    $env:NITRO_PC_ART = 'off'
+    if ($settings.control_scheme -cin @('xbox','ps4')) { $env:NITRO_PC_ART = $settings.control_scheme }
+    elseif ($settings.control_scheme -ceq 'keyboard' -and $plan.prompts) { $env:NITRO_PC_ART = 'keyboard' }
     foreach ($name in @('WIIKIT_DISCLOG','WIIKIT_AUDIODBG','NITRO_QUEUE_DIAG','NITRO_DISC_WAIT_SECONDS','WIIKIT_PROFILE')) {
         [Environment]::SetEnvironmentVariable($name,$null,'Process')
     }
