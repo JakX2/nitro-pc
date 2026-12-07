@@ -5,6 +5,7 @@ $script:nitroSchemes = [ordered]@{
     xbox = 'Xbox controller'
     ps4 = 'PS4 / DualShock 4 controller'
     pc_auto = 'Generic PC gamepad'
+    pc_detect = 'Automatic PC input (detect on Play)'
     pc_custom = 'Custom PC gamepad'
     wii_classic = 'Wii Classic Controller (SDL adapter)'
     wii_remote = 'Wii Remote (keyboard/mouse emulation)'
@@ -30,6 +31,12 @@ function Get-NitroInputPlan([string]$scheme,[string]$profile) {
     if ($profile -cnotin @('original','arrows','wasd','custom')) { throw "Invalid keyboard profile: $profile" }
     $plan = @{input='keyboard'; profile='original'; pc_gamepad='0'; wii_classic='0'; nunchuk='0'; prompts=''}
     switch -CaseSensitive ($scheme) {
+        'pc_detect' {
+            # Unresolved/dry-run plan: safe keyboard fallback.
+            $plan.profile = if ($profile -ceq 'original') {'arrows'} else {$profile}
+            $plan.nunchuk='1'
+            if ($plan.profile -cin @('arrows','wasd')) { $plan.prompts=$plan.profile }
+        }
         'keyboard' {
             $plan.profile = $profile
             if ($profile -cne 'original') {
@@ -58,6 +65,7 @@ function Get-NitroSchemeNote([string]$scheme,[string]$profile='original') {
         'xbox' { return 'Xbox: left stick steer; RT/LT gas/brake; A accept/pickup; B back/nitro; X nitro; Y look back; Menu pause. Connect before Play. PC artwork is experimental; original assets are fallback.' }
         'ps4' { return 'PS4: left stick steer; R2/L2 gas/brake; Cross accept/pickup; Circle back/nitro; Square nitro; Triangle look back; Options pause. Connect before Play. PC artwork is experimental; original assets are fallback.' }
         'pc_custom' { return 'Custom controller: Edit pad bindings to configure buttons, pedals, steering stick and Xbox/PS4 artwork. D-pad is fixed. Accept/pickup and Back/nitro share guest actions.' }
+        'pc_detect' { return 'Automatic PC input: detects connected controllers on Play. Xbox/PS4 artwork for matching devices; generic artwork for mixed or unknown devices. Keyboard profile is the fallback (Original uses Arrows). Restart to change devices.' }
         'pc_auto' { return 'Generic SDL gamepad: same positional mapping as Xbox/PS4. Connect before Play. Original Classic artwork remains.' }
         'wii_classic' { return 'Original Classic mapping via compatible SDL adapter: original face-button positions, L/R shoulders for gas/brake, original artwork. Physical Wii hardware not yet tested.' }
         'wii_remote' { return 'Original Wii Remote emulation using keys.txt and the mouse. Physical Wiimote motion/IR is not implemented. Original Wii artwork remains.' }
@@ -74,4 +82,22 @@ function Get-NitroSchemeNote([string]$scheme,[string]$profile='original') {
         }
         default { throw "Invalid control scheme: $scheme" }
     }
+}
+
+# Resolve to a concrete existing scheme without changing persisted settings.
+function Resolve-NitroStartupInput($settings,[string]$detected='none') {
+    $out=@{}
+    foreach($key in $settings.Keys){$out[$key]=$settings[$key]}
+    if ($out.control_scheme -cne 'pc_detect') { return $out }
+    switch -CaseSensitive ($detected) {
+        'xbox' {$out.control_scheme='xbox'}
+        'ps4' {$out.control_scheme='ps4'}
+        'generic' {$out.control_scheme='pc_auto'}
+        'none' {
+            $out.control_scheme='keyboard'
+            if ($out.keyboard_profile -ceq 'original') {$out.keyboard_profile='arrows'}
+        }
+        default {throw 'Invalid detected controller scheme'}
+    }
+    return $out
 }

@@ -38,4 +38,18 @@ inline const char* artwork(SDL_GamepadType type) {
         default: return "unknown";
     }
 }
+struct Detection {
+    unsigned count=0;
+    bool xbox=false, ps=false, unknown=false;
+    void add(SDL_GamepadType type) {
+        ++count;
+        const std::string art=artwork(type);
+        xbox|=art=="xbox";ps|=art=="ps4";unknown|=art=="unknown";
+    }
+    const char* scheme() const {
+        if(!count)return "none";
+        if(unknown||(xbox&&ps))return "generic";
+        return ps?"ps4":"xbox";
+    }
+};
 }

@@ -22,6 +22,11 @@ try {
             elseif ($id -ceq 'wii_classic') { $expectedInput='pad'; $expectedClassic='1' }
             elseif ($id -ceq 'legacy_auto') { $expectedInput='auto' }
             elseif ($id -ceq 'wii_nunchuk') { $expectedProfile='arrows'; $expectedNunchuk='1' }
+            elseif ($id -ceq 'pc_detect') {
+                $expectedProfile=if($profile -ceq 'original'){'arrows'}else{$profile}
+                $expectedNunchuk='1'
+                if($expectedProfile -cin @('arrows','wasd')){$expectedPrompts=$expectedProfile}
+            }
             elseif ($id -ceq 'keyboard') {
                 $expectedProfile=$profile
                 if ($profile -cne 'original') { $expectedNunchuk='1' }
@@ -104,7 +109,31 @@ try {
         try { [void](ConvertFrom-NitroPadCapture $bad) } catch { $rejected=$true }
         if (-not $rejected) { throw 'Malformed controller capture accepted' }
     }
-    Write-Host 'NITRO_SCHEMES_TEST passed all 36 input plans, custom pad validation, editor selection and fifteen launcher dry runs'
+    $autoSettings=@{control_scheme='pc_detect';keyboard_profile='wasd';scale='2'}
+    foreach($case in @(@{detected='none';scheme='keyboard'},@{detected='xbox';scheme='xbox'},@{detected='ps4';scheme='ps4'},@{detected='generic';scheme='pc_auto'})) {
+        $resolved=Resolve-NitroStartupInput $autoSettings $case.detected
+        Assert-Equal $resolved.control_scheme $case.scheme 'Automatic scheme resolution'
+        Assert-Equal $resolved.keyboard_profile 'wasd' 'Fallback profile preserved'
+        Assert-Equal $resolved.scale '2' 'Other settings preserved'
+        Assert-Equal $autoSettings.control_scheme 'pc_detect' 'Saved automatic scheme preserved'
+    }
+    $originalFallback=Resolve-NitroStartupInput @{control_scheme='pc_detect';keyboard_profile='original'} 'none'
+    Assert-Equal $originalFallback.keyboard_profile 'arrows' 'Automatic original fallback'
+    $explicit=Resolve-NitroStartupInput @{control_scheme='ps4';keyboard_profile='original'} 'xbox'
+    Assert-Equal $explicit.control_scheme 'ps4' 'Explicit scheme unaffected'
+    foreach($case in @(@{text='none|0';scheme='none';count=0},@{text='xbox|1';scheme='xbox';count=1},@{text='ps4|2';scheme='ps4';count=2},@{text='generic|3';scheme='generic';count=3})) {
+        $parsed=ConvertFrom-NitroPadDetection $case.text
+        Assert-Equal $parsed.scheme $case.scheme 'Detection scheme'
+        Assert-Equal $parsed.count $case.count 'Detection count'
+    }
+    foreach($bad in @('none|1','xbox|0','ps4|-1','generic|2|extra','unknown|1','')) {
+        $rejected=$false
+        try {[void](ConvertFrom-NitroPadDetection $bad)} catch {$rejected=$true}
+        if(-not $rejected){throw 'Malformed detection accepted'}
+    }
+    Test-DryRun 'control_scheme = pc_detect' 'pc_detect' 'keyboard' 'NITRO_PC_GAMEPAD=0 NITRO_WII_CLASSIC=0 NITRO_PC_NUNCHUK=1 NITRO_PC_PROMPTS=arrows' 'keyboard' '1' 'Automatic PC input'
+    Test-DryRun ("control_scheme = pc_detect"+[Environment]::NewLine+"keyboard_profile = wasd") 'pc_detect' 'keyboard' 'NITRO_PC_GAMEPAD=0 NITRO_WII_CLASSIC=0 NITRO_PC_NUNCHUK=1 NITRO_PC_PROMPTS=wasd' 'keyboard' '1' 'Automatic PC input'
+    Write-Host 'NITRO_SCHEMES_TEST passed all 40 input plans, custom pad validation, editor selection, detection and seventeen launcher dry runs'
 } finally {
     foreach ($name in @('NITRO_PC_NITRO_DIRECT','NITRO_PC_NITRO_GESTURE','NITRO_PC_ART','NITRO_PC_CUSTOM_ART','NITRO_PC_PAD_MAP')) { [Environment]::SetEnvironmentVariable($name,$originalEnvironment[$name],'Process') }
     Remove-Item -LiteralPath $root -Recurse -Force

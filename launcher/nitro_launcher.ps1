@@ -131,10 +131,17 @@ function Set-LaunchEnvironment($settings) {
     }
 }
 function Start-Nitro($settings) {
+    $savedSettings=$settings
     foreach ($path in @($exe,$symbols,(Join-Path $disc 'sys\main.dol'),(Join-Path $disc 'sys\fst.bin'),(Join-Path $disc 'sys\boot.bin'),(Join-Path $disc 'sys\bi2.bin'),(Join-Path $disc 'sys\apploader.img'))) {
         if (-not [IO.File]::Exists($path)) { throw "Missing required file: $path" }
     }
     if (-not [IO.Directory]::Exists((Join-Path $disc 'files'))) { throw 'Missing extracted files directory' }
+    if ($settings.control_scheme -ceq 'pc_detect') {
+        $helper=Join-Path ([IO.Path]::GetDirectoryName($exe)) 'nitro-pad-capture.exe'
+        $detected=Get-NitroDetectedPad $helper $RuntimeBin
+        $settings=Resolve-NitroStartupInput $settings $detected.scheme
+        Write-Host "Detected $($detected.count) SDL controller(s); effective scheme=$($settings.control_scheme)"
+    }
     $plan = Get-NitroInputPlan $settings.control_scheme $settings.keyboard_profile
     if ($settings.control_scheme -ceq 'wii_classic' -and -not [IO.File]::Exists($profileWiiClassic)) { throw 'Missing original Classic Controller configuration. Restore the launcher files.' }
     if ($plan.profile -cne 'original') {
@@ -155,7 +162,7 @@ function Start-Nitro($settings) {
             if ($digest -cne $expected[$plan.profile]) { throw 'The preset was modified. Restore the shipped file or use the custom profile to avoid incorrect in-game prompts.' }
         }
     }
-    Save-Config $settings
+    Save-Config $savedSettings
     Set-LaunchEnvironment $settings
     if ($RuntimeBin -and [IO.Directory]::Exists($RuntimeBin)) { $env:PATH = "$RuntimeBin;$env:PATH" }
     $logDir = Join-Path $Root 'logs'
@@ -167,13 +174,16 @@ function Start-Nitro($settings) {
     return $process
 }
 if ($DryRun) {
-    Set-LaunchEnvironment $values
+    # DryRun never touches hardware or starts a process; show no-pad fallback.
+    $effective=Resolve-NitroStartupInput $values 'none'
+    Set-LaunchEnvironment $effective
     Write-Output ('Executable: ' + $exe)
-    Write-Output ('Arguments: ' + (Get-LaunchArguments $values))
+    Write-Output ('Arguments: ' + (Get-LaunchArguments $effective))
     Write-Output "NITRO_CP_FIRST=$env:NITRO_CP_FIRST WIIKIT_STRICT_DISC=$env:WIIKIT_STRICT_DISC NITRO_AID_GUARD=$env:NITRO_AID_GUARD NITRO_AUDIO_BUFFER_MS=$env:NITRO_AUDIO_BUFFER_MS"
     Write-Output "WIIKIT_AUDIODBG=$env:WIIKIT_AUDIODBG NITRO_QUEUE_DIAG=$env:NITRO_QUEUE_DIAG"
     Write-Output "control_scheme=$($values.control_scheme) NITRO_PC_GAMEPAD=$env:NITRO_PC_GAMEPAD NITRO_WII_CLASSIC=$env:NITRO_WII_CLASSIC NITRO_PC_NUNCHUK=$env:NITRO_PC_NUNCHUK NITRO_PC_PROMPTS=$env:NITRO_PC_PROMPTS"
     Write-Output "NITRO_PC_ART=$env:NITRO_PC_ART NITRO_PC_NITRO_DIRECT=$env:NITRO_PC_NITRO_DIRECT NITRO_PC_NITRO_GESTURE=$env:NITRO_PC_NITRO_GESTURE"
+    Write-Output "effective_scheme=$($effective.control_scheme) effective_keyboard_profile=$($effective.keyboard_profile)"
     Write-Output "NITRO_PC_CUSTOM_ART=$env:NITRO_PC_CUSTOM_ART"
     Write-Output "NITRO_PC_PAD_MAP=$env:NITRO_PC_PAD_MAP"
     Write-Output ('Controls: ' + (Get-NitroSchemeNote $values.control_scheme $values.keyboard_profile))
@@ -286,7 +296,7 @@ Add-Choice 'audio' 'Audio output' $allowed.audio $defaults.audio 277
 Add-Choice 'aid_guard' 'AI interrupt guard' $allowed.aid_guard $defaults.aid_guard 314
 Add-Choice 'audio_buffer' 'Audio buffer target (ms)' $allowed.audio_buffer $defaults.audio_buffer 351
 Add-Choice 'diagnostics' 'Detailed diagnostics' $allowed.diagnostics $defaults.diagnostics 388
-$controls['keyboard_profile'].Enabled = ((Get-NitroSchemeId ([string]$controls['control_scheme'].SelectedItem)) -ceq 'keyboard')
+$controls['keyboard_profile'].Enabled = ((Get-NitroSchemeId ([string]$controls['control_scheme'].SelectedItem)) -cin @('keyboard','pc_detect'))
 $presetLabel = New-Object Windows.Forms.Label
 $presetLabel.Text = 'Graphics preset'
 $presetLabel.Location = New-Object Drawing.Point(18,22)
@@ -314,10 +324,10 @@ $note = New-Object Windows.Forms.Label
 function Update-InputNote {
     $id = Get-NitroSchemeId ([string]$controls['control_scheme'].SelectedItem)
     $note.Text = Get-NitroSchemeNote $id ([string]$controls['keyboard_profile'].SelectedItem)
-    $controls['keyboard_profile'].Enabled = ($id -ceq 'keyboard')
+    $controls['keyboard_profile'].Enabled = ($id -cin @('keyboard','pc_detect'))
     if ($null -ne $edit) {
-        $edit.Enabled = ($id -cin @('keyboard','pc_custom','xbox','ps4','pc_auto'))
-        $edit.Text = if ($id -ceq 'keyboard') {'Edit key bindings'} else {'Edit pad bindings'}
+        $edit.Enabled = ($id -cin @('keyboard','pc_detect','pc_custom','xbox','ps4','pc_auto'))
+        $edit.Text = if ($id -cin @('keyboard','pc_detect')) {'Edit key bindings'} else {'Edit pad bindings'}
     }
 }
 Update-InputNote
@@ -352,6 +362,7 @@ $edit.Add_Click({
             return
         }
         $profile = [string]$controls['keyboard_profile'].SelectedItem
+        if ($id -ceq 'pc_detect' -and $profile -ceq 'original') { $profile='arrows' }
         if ($profile -ceq 'original') {
             if (-not [IO.File]::Exists($keys)) {
                 [void][Windows.Forms.MessageBox]::Show('Launch Nitro once to generate the original WiiKit keys.txt. Then use this button to edit it.','Nitro controls')

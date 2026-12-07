@@ -2,12 +2,34 @@
 #include "nitro_pad_capture.h"
 #include <cstdio>
 #include <map>
+#include <cstring>
 
 struct Device { SDL_Gamepad* pad; nitro_pad_capture::Gate gate; };
-int main() {
+int main(int argc,char** argv) {
+    const bool detect=argc==2&&!std::strcmp(argv[1],"--detect");
+    if(argc!=1&&!detect)return 4;
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS,"1");
     if(!SDL_Init(SDL_INIT_GAMEPAD)){
         std::fprintf(stderr,"SDL gamepad initialization: %s\n",SDL_GetError());return 2;
+    }
+    if(detect) {
+        // Allow SDL's initial device enumeration to settle, without waiting for input.
+        const auto until=SDL_GetTicks()+300;
+        do { SDL_PumpEvents();SDL_UpdateGamepads();SDL_Delay(20); } while(SDL_GetTicks()<until);
+        int count=0;auto* ids=SDL_GetGamepads(&count);
+        if(!ids&&count!=0){SDL_Quit();return 2;}
+        nitro_pad_capture::Detection found;
+        for(int i=0;ids&&i<count;++i) {
+            if(auto* g=SDL_OpenGamepad(ids[i])) {
+                found.add(SDL_GetGamepadType(g));SDL_CloseGamepad(g);
+            } else {
+                // A failed device open must not be reported as "no controller".
+                found.add(SDL_GAMEPAD_TYPE_UNKNOWN);
+            }
+        }
+        SDL_free(ids);
+        std::printf("%s|%u\n",found.scheme(),found.count);
+        SDL_Quit();return 0;
     }
     std::map<SDL_JoystickID,Device> devices;
     const auto deadline=SDL_GetTicks()+12000;

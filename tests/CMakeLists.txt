@@ -63,3 +63,6 @@ else()
   target_compile_options(test_pc_pad_capture PRIVATE -UNDEBUG -Wall -Wextra -Werror)
 endif()
 add_test(NAME test_pc_pad_capture COMMAND test_pc_pad_capture)
+
+add_test(NAME test_pc_pad_detection_cli COMMAND nitro-pad-capture --detect)
+set_tests_properties(test_pc_pad_detection_cli PROPERTIES PASS_REGULAR_EXPRESSION "(none|xbox|ps4|generic)\\|[0-9]+" TIMEOUT 5)

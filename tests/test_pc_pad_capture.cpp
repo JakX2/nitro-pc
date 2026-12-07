@@ -18,6 +18,13 @@ int main() {
     assert(!std::strcmp(artwork(SDL_GAMEPAD_TYPE_PS4),"ps4"));
     assert(!std::strcmp(artwork(SDL_GAMEPAD_TYPE_XBOXONE),"xbox"));
     assert(!std::strcmp(artwork(SDL_GAMEPAD_TYPE_UNKNOWN),"unknown"));
+    Detection found;
+    assert(!std::strcmp(found.scheme(),"none")&&found.count==0);
+    found.add(SDL_GAMEPAD_TYPE_PS4);found.add(SDL_GAMEPAD_TYPE_PS5);
+    assert(!std::strcmp(found.scheme(),"ps4")&&found.count==2);
+    found.add(SDL_GAMEPAD_TYPE_XBOXONE);assert(!std::strcmp(found.scheme(),"generic"));
+    Detection xbox;xbox.add(SDL_GAMEPAD_TYPE_XBOX360);assert(!std::strcmp(xbox.scheme(),"xbox"));
+    xbox.add(SDL_GAMEPAD_TYPE_UNKNOWN);assert(!std::strcmp(xbox.scheme(),"generic"));
     assert(SDL_Init(SDL_INIT_GAMEPAD));
     SDL_VirtualJoystickDesc d{};SDL_INIT_INTERFACE(&d);
     d.type=SDL_JOYSTICK_TYPE_GAMEPAD;d.naxes=SDL_GAMEPAD_AXIS_COUNT;d.nbuttons=SDL_GAMEPAD_BUTTON_COUNT;

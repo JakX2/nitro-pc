@@ -69,3 +69,30 @@ function Invoke-NitroPadCapture($owner,[string]$helper,[string]$runtimeBin) {
         $process.Dispose();$dialog.Dispose()
     }
 }
+
+function ConvertFrom-NitroPadDetection([string]$output) {
+    if ($output.Trim() -cnotmatch '^(none|xbox|ps4|generic)\|([0-9]{1,6})$') { throw 'Unexpected controller detection output.' }
+    $scheme=$Matches[1];$count=[int]$Matches[2]
+    if (($scheme -ceq 'none') -ne ($count -eq 0)) {throw 'Inconsistent detected controller count.'}
+    return @{scheme=$scheme;count=$count}
+}
+function Get-NitroDetectedPad([string]$helper,[string]$runtimeBin) {
+    if (-not [IO.File]::Exists($helper)) {throw 'Controller detection helper missing. Rebuild wiiboot or select an explicit input scheme.'}
+    $info=New-Object Diagnostics.ProcessStartInfo
+    $info.FileName=$helper;$info.Arguments='--detect'
+    $info.WorkingDirectory=[IO.Path]::GetDirectoryName($helper)
+    $info.UseShellExecute=$false;$info.CreateNoWindow=$true
+    $info.RedirectStandardOutput=$true;$info.RedirectStandardError=$true
+    if ($runtimeBin -and [IO.Directory]::Exists($runtimeBin)) {$info.EnvironmentVariables['PATH']="$runtimeBin;$($info.EnvironmentVariables['PATH'])"}
+    $process=New-Object Diagnostics.Process
+    $process.StartInfo=$info
+    try {
+        if (-not $process.Start()) {throw 'Could not start controller detection.'}
+        if (-not $process.WaitForExit(4000)) {
+            $process.Kill();$process.WaitForExit()
+            throw 'Controller detection timed out. Select an explicit input scheme.'
+        }
+        if ($process.ExitCode -ne 0) {throw "Controller detection failed (exit $($process.ExitCode)): $($process.StandardError.ReadToEnd())"}
+        return (ConvertFrom-NitroPadDetection $process.StandardOutput.ReadToEnd())
+    } finally {$process.Dispose()}
+}

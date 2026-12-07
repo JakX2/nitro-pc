@@ -191,3 +191,36 @@ D-pad/stick capture and per-player assignment remain outside this
 pass. Native tests exercise a real SDL virtual gamepad, and Windows
 tests check the output parser. Physical Windows capture remains
 unverified.
+
+## Automatic startup input
+
+Automatic PC input (detect on Play) is a new opt-in scheme. The
+launcher asks nitro-pad-capture.exe --detect for connected SDL
+gamepads before starting the game. Recognized Xbox-only or
+PlayStation-only sets select that existing fixed scheme; mixed
+families, unknown gamepads or devices SDL cannot open select the
+generic PC pad scheme with original artwork. No connected gamepads
+select the chosen keyboard fallback (Original means Arrows in
+automatic mode). The original explicit modes and saved custom pad
+profile remain unchanged. The automatic selection itself is saved,
+not the temporary resolved scheme. The dry run always shows the
+no-pad fallback without starting the helper. Missing helper, failed
+initialization or timeout asks the owner to rebuild or select an
+explicit scheme. Devices should be connected before Play; this is
+a startup snapshot, not live hot switching.
+
+## Split-screen source audit
+
+Pinned WiiKit video.cpp allocates SDL gamepads into four chan_pad
+slots. Keyboard mode reserves channel 0, pad mode starts at channel
+0, and legacy auto merges keyboard with the first pad. Device add
+and remove events update those slots, and each Classic state is
+sampled separately. However, pinned wpad.cpp present(chan) returns
+chan == 0 unless classic_game is enabled. Thus keyboard/Nunchuk
+mode currently exposes only one guest player even if SDL has other
+pads. The PC pad mode enables classic_game and is the candidate for
+all-controller split-screen testing. Per-channel mixed extension
+types, callback/device identity and sample layouts would need
+explicit work and guest validation before mixed keyboard/pad play
+can be claimed. Controller artwork and custom pad mapping remain
+global to the session. No split-screen gameplay has been verified.
