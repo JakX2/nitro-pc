@@ -54,8 +54,8 @@ function Get-NitroInputPlan([string]$scheme,[string]$profile) {
 }
 function Get-NitroSchemeNote([string]$scheme) {
     switch -CaseSensitive ($scheme) {
-        'xbox' { return 'Xbox: left stick steer; RT/LT gas/brake; A accept/pickup; B back/nitro; X nitro; Y look back; Menu pause. Connect before Play. Original Classic artwork remains.' }
-        'ps4' { return 'PS4: left stick steer; R2/L2 gas/brake; Cross accept/pickup; Circle back/nitro; Square nitro; Triangle look back; Options pause. Connect before Play. Original Classic artwork remains.' }
+        'xbox' { return 'Xbox: left stick steer; RT/LT gas/brake; A accept/pickup; B back/nitro; X nitro; Y look back; Menu pause. Connect before Play. PC artwork is experimental; original assets are fallback.' }
+        'ps4' { return 'PS4: left stick steer; R2/L2 gas/brake; Cross accept/pickup; Circle back/nitro; Square nitro; Triangle look back; Options pause. Connect before Play. PC artwork is experimental; original assets are fallback.' }
         'pc_auto' { return 'Generic SDL gamepad: same positional mapping as Xbox/PS4. Connect before Play. Original Classic artwork remains.' }
         'wii_classic' { return 'Original Classic mapping via compatible SDL adapter: original face-button positions, L/R shoulders for gas/brake, original artwork. Physical Wii hardware not yet tested.' }
         'wii_remote' { return 'Original Wii Remote emulation using keys.txt and the mouse. Physical Wiimote motion/IR is not implemented. Original Wii artwork remains.' }
