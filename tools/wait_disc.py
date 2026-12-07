@@ -41,13 +41,13 @@ def main():
     p.add_argument('source', type=Path)
     p.add_argument('output', type=Path)
     a = p.parse_args()
-    raw = a.source.read_bytes()
+    raw = a.source.read_bytes().replace(b'\r\n', b'\n')
     if hashlib.sha256(raw).hexdigest() != SHA or a.output.exists():
         p.error('unexpected strict_disc.py source or existing output')
     s = raw.decode('utf-8')
     if s.count(OLD) != 1 or s.count('#include <algorithm>') != 1:
         p.error('unexpected anchors')
-    a.output.write_text(s.replace('#include <algorithm>', '#include <algorithm>\n#include <chrono>\n#include <thread>\n#include <cstdlib>').replace(OLD, NEW), encoding='utf-8', newline='\n')
+    a.output.write_bytes((s.replace('#include <algorithm>', '#include <algorithm>\n#include <chrono>\n#include <thread>\n#include <cstdlib>').replace(OLD, NEW)).encode('utf-8'))
 
 
 if __name__ == '__main__':

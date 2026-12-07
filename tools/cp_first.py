@@ -19,13 +19,13 @@ def main():
     p.add_argument('source', type=Path)
     p.add_argument('output', type=Path)
     a = p.parse_args()
-    raw = a.source.read_bytes()
+    raw = a.source.read_bytes().replace(b'\r\n', b'\n')
     if hashlib.sha256(raw).hexdigest() != SOURCE_SHA:
         p.error('unexpected WiiKit hw.cpp revision')
     s = raw.decode('utf-8')
     if s.count(OLD) != 1 or a.output.exists():
         p.error('unexpected source or existing output')
-    a.output.write_text(s.replace(OLD, NEW), encoding='utf-8', newline='\n')
+    a.output.write_bytes((s.replace(OLD, NEW)).encode('utf-8'))
 
 if __name__ == '__main__':
     main()

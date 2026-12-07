@@ -24,7 +24,7 @@ def main():
     p.add_argument("source", type=Path)
     p.add_argument("output", type=Path)
     a = p.parse_args()
-    raw = a.source.read_bytes()
+    raw = a.source.read_bytes().replace(b'\r\n', b'\n')
     if hashlib.sha256(raw).hexdigest() != SOURCE_SHA:
         p.error("unexpected WiiKit video.cpp revision")
     if a.output.exists():
@@ -34,7 +34,7 @@ def main():
         if source.count(old) != 1:
             p.error("non-unique source anchor")
         source = source.replace(old, new)
-    a.output.write_text(source, encoding="utf-8", newline="\n")
+    a.output.write_bytes((source).encode('utf-8'))
 
 if __name__ == "__main__":
     main()

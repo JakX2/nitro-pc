@@ -67,3 +67,14 @@ The seven asset-free tests in tools/test_build_native.py passed locally
 with mocked audit, generation and CMake stages. The fresh wrapper path,
 actual audio fingerprints and Windows icon resource build were not
 executed end-to-end in this round.
+
+## Source preparation compatibility
+
+The CP-order, strict disc, queue diagnostics and optional research-only
+wait-disc generators accept the exact pinned source with LF or CRLF line
+endings. Hashes are checked after normalizing CRLF to LF; all other source
+changes still fail closed. Generated output uses LF bytes on every host,
+including Python 3.9 on Windows. The asset-free CI suite executes these
+scripts against the actual public pinned WiiKit checkout in addition to
+the mocked build orchestration tests. This is not a full retail translation
+or Windows game build.
