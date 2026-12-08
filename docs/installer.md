@@ -64,7 +64,8 @@ Run Setup from Explorer. The default destination is
 %LOCALAPPDATA%/Programs/Nitro PC; it installs for the current Windows user
 without elevation. Choose a user-writable directory, distinct from your
 developer build. Setup provides Start menu Play and Settings shortcuts
-and an optional desktop shortcut. The Settings shortcut opens the
+and optional desktop shortcuts for both Nitro PC and Nitro Settings.
+Select the desktop shortcuts task during setup to create both. The Settings shortcut opens the
 existing graphical launcher. The Play shortcut runs nitro.exe directly.
 
 The payload includes the native game and controller helper, standalone

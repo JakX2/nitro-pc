@@ -24,7 +24,7 @@ RestartApplications=no
 SetupLogging=yes
 
 [Tasks]
-Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional shortcuts:"; Flags: unchecked
+Name: "desktopicon"; Description: "Create desktop shortcuts (game and settings)"; GroupDescription: "Additional shortcuts:"; Flags: unchecked
 
 [Files]
 ; Explicit non-recursive file allowlist: never package disc files, fonts,
@@ -57,6 +57,7 @@ Name: "{app}\game-data"; Flags: uninsneveruninstall
 Name: "{group}\Play Nitro"; Filename: "{app}\nitro.exe"; WorkingDir: "{app}"
 Name: "{group}\Nitro Settings"; Filename: "{app}\Nitro Launcher.cmd"; WorkingDir: "{app}"; IconFilename: "{app}\nitro.exe"
 Name: "{autodesktop}\Nitro PC"; Filename: "{app}\nitro.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{autodesktop}\Nitro Settings"; Filename: "{app}\Nitro Launcher.cmd"; WorkingDir: "{app}"; IconFilename: "{app}\nitro.exe"; Tasks: desktopicon
 Name: "{group}\Uninstall Nitro PC"; Filename: "{uninstallexe}"
 
 [Run]

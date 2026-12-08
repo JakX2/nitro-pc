@@ -39,11 +39,23 @@ $script=Join-Path $PSScriptRoot 'Nitro.iss'
 if($LASTEXITCODE -ne 0){throw 'Installer compilation failed'}
 $setup=Join-Path $output 'Nitro-PC-Preview-Setup.exe'
 function Install-Fixture {
-    $p=Start-Process -FilePath $setup -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /NOCLOSEAPPLICATIONS /DIR=`"$target`" /LOG=`"$log`"" -Wait -PassThru
+    $p=Start-Process -FilePath $setup -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /NOCLOSEAPPLICATIONS /TASKS=desktopicon /DIR=`"$target`" /LOG=`"$log`"" -Wait -PassThru
     if($p.ExitCode -ne 0){throw "Installer exit $($p.ExitCode)"}
 }
+$desktop=[Environment]::GetFolderPath('DesktopDirectory')
+$desktopGame=Join-Path $desktop 'Nitro PC.lnk'
+$desktopSettings=Join-Path $desktop 'Nitro Settings.lnk'
 try {
     Install-Fixture
+    foreach($link in @($desktopGame,$desktopSettings)){
+        if(-not (Test-Path -LiteralPath $link)){throw "Missing desktop shortcut: $link"}
+    }
+    $shell=New-Object -ComObject WScript.Shell
+    $gameLink=$shell.CreateShortcut($desktopGame)
+    $settingsLink=$shell.CreateShortcut($desktopSettings)
+    if($gameLink.TargetPath -ine (Join-Path $target 'nitro.exe')){throw 'Wrong game shortcut target'}
+    if($settingsLink.TargetPath -ine (Join-Path $target 'Nitro Launcher.cmd')){throw 'Wrong settings shortcut target'}
+    if($settingsLink.WorkingDirectory -ine $target){throw 'Wrong settings working directory'}
     if(-not (Test-Path (Join-Path $target 'nitro.exe')) -or -not (Test-Path (Join-Path $target 'game-data'))){throw 'Installation missing files'}
     foreach($name in @('game-data\sys\main.dol','nfsnitro.ico','launcher\extra.ps1')){
         if(Test-Path (Join-Path $target $name)){throw "Prohibited payload file installed: $name"}
@@ -67,6 +79,7 @@ try {
     if($p.ExitCode -ne 0){throw "Uninstaller exit $($p.ExitCode)"}
     if((Test-Path (Join-Path $target 'nitro.exe')) -or [IO.File]::ReadAllText($ini) -cne 'saved settings' -or [IO.File]::ReadAllText($save) -cne 'saved progress'){throw 'Uninstall did not preserve user data'}
     if([IO.File]::ReadAllText($userDol) -cne 'user-owned fixture'){throw 'Uninstall removed game data'}
+    if((Test-Path -LiteralPath $desktopGame) -or (Test-Path -LiteralPath $desktopSettings)){throw 'Uninstall left desktop shortcuts'}
     Write-Host 'NITRO_INSTALLER_SMOKE_OK install, upgrade, uninstall and user data preservation'
 } finally {
     if(Test-Path $log){Get-Content $log -Tail 25}
