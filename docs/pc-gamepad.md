@@ -294,3 +294,11 @@ CI now compiles the complete pinned video.cpp with the real Nitro
 controller transformations, in addition to the mapping-level virtual
 SDL tests and the WPAD guest-memory harness. This is a compilation
 check, not a graphics execution or full native game link.
+
+## Preview owner test (2026-12-08)
+
+The owner reported a working mixed keyboard/controller multiplayer session,
+with approximately 30 FPS and occasional stuttering. This supersedes earlier
+statements that no split-screen gameplay had been verified. This is a limited
+manual test, not a guarantee of other devices, all-controller sessions,
+player counts or reconnect behavior.

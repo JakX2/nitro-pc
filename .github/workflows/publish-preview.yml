@@ -1,0 +1,32 @@
+name: Publish v0.1.0 preview source release
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'JakX2/nitro-pc' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Publish source-only prerelease (never replace an existing release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          tag=v0.1.0-preview
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release already exists; leaving untouched."
+            exit 0
+          fi
+          if git ls-files | grep -Ei '\.(iso|rvz|wbfs|wia|dol|elf|exe|dll|bin|bun|lzc|zip|7z|rar|ico|png|jpg|wav|mp3|tsv)$'; then
+            echo "Unexpected binary/asset path in release tree."
+            exit 1
+          fi
+          gh release create "$tag" --target "$GITHUB_SHA" --title "Nitro PC v0.1.0 Preview" --prerelease --notes-file docs/v0.1.0-preview.md

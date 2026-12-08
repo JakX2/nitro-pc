@@ -133,7 +133,8 @@ game before running setup; do not force-close an active race.
 
 CI uses synthetic fixtures for payload construction and an actual Inno
 Setup install/update/uninstall cycle. Retail binaries and assets are
-not present in CI. The private installer and clean-machine gameplay
+not present in CI. The owner confirmed the corrected installer, direct startup and both
+desktop shortcuts. Clean-machine gameplay and every disc-image variant
 are not yet verified.
 
 The extractor's bundled dependency notices are collected from installed

@@ -2,16 +2,16 @@
 
 Experimental native Windows x64 port of the retail Wii edition using WiiKit static recompilation. This is a development preview, not a finished release or a Wii emulator frontend. The game runs on Windows in the owner's testing; the owner has reported playable gameplay, audible audio and near-60 guest frame copies/s in an earlier build. This is not a universal performance guarantee.
 
-## Current development status (2026-12-07)
+## Preview status (2026-12-08)
 
 - Native retail translation: 35,135 entries and 31 SDK hooks in the baseline, with a successful Linux x86-64 build.
 - Windows frontend, gameplay and audio reported working by the owner. Earlier builds had occasional audio ticks; no further audio tuning is planned without a reproduced issue.
 - Windows launcher, resolution/internal scale, fullscreen, audio and input configuration.
-- Fixed Arrows/WASD and Xbox/PS4 profiles; custom keyboard and controller mappings with physical press-to-bind; automatic startup detection. Experimental mixed keyboard/controller and all-controller local multiplayer profiles with independent controller mappings per guest slot. These have asset-free regression coverage; keyboard and DualShock 4 single-player races have been owner-tested; split-screen remains unverified.
+- Fixed Arrows/WASD and Xbox/PS4 profiles; custom keyboard and controller mappings with physical press-to-bind; automatic startup detection. Experimental mixed keyboard/controller and all-controller local multiplayer profiles with independent controller mappings per guest slot. These have asset-free regression coverage; keyboard and DualShock 4 single-player races have been owner-tested; the owner also confirmed mixed keyboard/controller local multiplayer works, with approximately 30 FPS and occasional stutter in a tested split-screen session.
 - PC startup warning suppression and HOME filtering; optional original behavior in direct developer launches.
 - Procedural replacement controller illustrations and button glyphs for fixed and custom profiles, plus selected English prompts. The earlier GLOBALB implementation passed isolated private-archive validation for raw and JDLZ routes; later artwork changes require Windows visual testing. Multiplayer retains original shared artwork.
 
-No claims of complete compatibility, arbitrary dynamic control prompts, physical Wii motion support, or finished multiplayer support.
+No claims of complete compatibility, arbitrary dynamic control prompts, physical Wii motion support, or finished multiplayer support. All-controller multiplayer and additional hardware configurations remain to be tested.
 
 ## Build and launch
 
@@ -29,11 +29,11 @@ Run `Nitro Launcher.cmd` from the repository after building. See [launcher](docs
 
 ## Windows installer (owner-local preview)
 
-Direct `nitro.exe` startup with staged DLLs has been confirmed by the owner. See [installer preparation](docs/installer.md) to create an asset-free private Windows binary installer from your working native build. Users supply their own extracted retail data separately; the generated executable remains game-derived and is not cleared for redistribution. No installer binaries or retail game files are published here.
+Direct `nitro.exe` startup with staged DLLs has been confirmed by the owner. See [installer preparation](docs/installer.md) to create an asset-free private Windows binary installer from your working native build. The installer imports a user-owned RVZ, ISO, WBFS, WIA or extracted retail folder locally. The owner confirmed installation, gameplay and desktop shortcuts after fixing required partition metadata; not every image format or clean Windows machine has been tested.  the generated executable remains game-derived and is not cleared for redistribution. No installer binaries or retail game files are published here.
 
 ## Release readiness
 
-Use the [Windows release validation checklist](docs/release-validation.md) before tagging a public preview. Automated checks validate source-level and asset-free behavior, not end-to-end Windows gameplay. No release tag or binary distribution has been prepared by this checklist.
+The v0.1.0-preview release is a source-only experimental snapshot. See [release notes](docs/v0.1.0-preview.md) and the [Windows release validation checklist](docs/release-validation.md). Automated checks validate source-level and asset-free behavior, not end-to-end Windows gameplay. No proprietary game executable, original game files or installer binary is attached. Build locally using your own retail disc.
 
 ## Research and validation
 
